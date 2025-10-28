@@ -5,6 +5,8 @@ import java.awt.*;
 import java.sql.*;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
 
 public class FormDataMasterObat extends JFrame {
     private JTabbedPane tabbedPane;
@@ -39,57 +41,119 @@ public class FormDataMasterObat extends JFrame {
     }
     
     private void initComponents() {
-        setTitle("Kelola Data Master Obat");
-        setSize(1000, 600);
+        setTitle("Kelola Data Master Obat - Apotek Sehat");
+        setSize(1200, 700);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         
-        tabbedPane = new JTabbedPane();
+        // Main Panel dengan background
+        JPanel mainPanel = new JPanel(new BorderLayout());
+        mainPanel.setBackground(new Color(245, 247, 250));
+        
+        // Header Panel
+        JPanel headerPanel = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2d = (Graphics2D) g;
+                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                GradientPaint gp = new GradientPaint(0, 0, new Color(155, 89, 182), 
+                                                     getWidth(), 0, new Color(142, 68, 173));
+                g2d.setPaint(gp);
+                g2d.fillRect(0, 0, getWidth(), getHeight());
+            }
+        };
+        headerPanel.setPreferredSize(new Dimension(1200, 70));
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 25, 15, 25));
+        
+        JLabel lblTitle = new JLabel("📋 KELOLA DATA MASTER OBAT");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblTitle.setForeground(Color.WHITE);
+        headerPanel.add(lblTitle, BorderLayout.WEST);
+        
+        // Custom TabbedPane
+        tabbedPane = new JTabbedPane() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2d = (Graphics2D) g;
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            }
+        };
+        tabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tabbedPane.setBackground(new Color(245, 247, 250));
+        tabbedPane.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         
         // Tab Kategori Penyakit
-        tabbedPane.addTab("Kategori Penyakit", createKategoriPanel());
+        tabbedPane.addTab("  Kategori Penyakit  ", createKategoriPanel());
         
         // Tab Jenis Obat
-        tabbedPane.addTab("Jenis Obat", createJenisPanel());
+        tabbedPane.addTab("  Jenis Obat  ", createJenisPanel());
         
         // Tab Merk Obat
-        tabbedPane.addTab("Merk Obat", createMerkPanel());
+        tabbedPane.addTab("  Merk Obat  ", createMerkPanel());
         
         // Tab Bentuk Obat
-        tabbedPane.addTab("Bentuk Obat", createBentukPanel());
+        tabbedPane.addTab("  Bentuk Obat  ", createBentukPanel());
         
-        add(tabbedPane);
+        mainPanel.add(headerPanel, BorderLayout.NORTH);
+        mainPanel.add(tabbedPane, BorderLayout.CENTER);
+        
+        add(mainPanel);
     }
     
     // ==================== PANEL KATEGORI ====================
     private JPanel createKategoriPanel() {
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBackground(new Color(245, 247, 250));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         
-        // Panel Form
+        // Panel Form dengan card style
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createTitledBorder("Form Kategori Penyakit"));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(20, 25, 20, 25)
+        ));
         
-        gbc.gridx = 0; gbc.gridy = 0;
-        formPanel.add(new JLabel("Nama Kategori:"), gbc);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        
+        // Title
+        JLabel titleForm = new JLabel("Form Input Kategori Penyakit");
+        titleForm.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        titleForm.setForeground(new Color(155, 89, 182));
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        formPanel.add(titleForm, gbc);
+        
+        gbc.gridwidth = 1;
+        gbc.gridx = 0; gbc.gridy = 1;
+        JLabel lblKat = new JLabel("Nama Kategori:");
+        lblKat.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lblKat, gbc);
+        
         gbc.gridx = 1;
-        txtKategori = new JTextField(30);
+        txtKategori = createStyledTextField(35);
         formPanel.add(txtKategori, gbc);
         
-        gbc.gridx = 0; gbc.gridy = 1;
-        formPanel.add(new JLabel("Deskripsi:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 2;
+        JLabel lblDesk = new JLabel("Deskripsi:");
+        lblDesk.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lblDesk, gbc);
+        
         gbc.gridx = 1;
-        txtDeskKategori = new JTextField(30);
+        txtDeskKategori = createStyledTextField(35);
         formPanel.add(txtDeskKategori, gbc);
         
-        gbc.gridx = 1; gbc.gridy = 2;
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnTambahKat = createButton("Tambah", new Color(46, 204, 113));
-        JButton btnUpdateKat = createButton("Update", new Color(52, 152, 219));
-        JButton btnHapusKat = createButton("Hapus", new Color(231, 76, 60));
-        JButton btnResetKat = createButton("Reset", new Color(149, 165, 166));
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+        btnPanel.setOpaque(false);
+        
+        JButton btnTambahKat = createStyledButton("➕ Tambah", new Color(46, 204, 113));
+        JButton btnUpdateKat = createStyledButton("✏️ Update", new Color(52, 152, 219));
+        JButton btnHapusKat = createStyledButton("🗑️ Hapus", new Color(231, 76, 60));
+        JButton btnResetKat = createStyledButton("🔄 Reset", new Color(149, 165, 166));
         
         btnTambahKat.addActionListener(e -> tambahKategori());
         btnUpdateKat.addActionListener(e -> updateKategori());
@@ -103,14 +167,24 @@ public class FormDataMasterObat extends JFrame {
         formPanel.add(btnPanel, gbc);
         
         // Panel Tabel
-        JPanel tablePanel = new JPanel(new BorderLayout());
-        tablePanel.setBorder(BorderFactory.createTitledBorder("Daftar Kategori"));
+        JPanel tablePanel = new JPanel(new BorderLayout(10, 10));
+        tablePanel.setBackground(Color.WHITE);
+        tablePanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
         
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        txtSearchKategori = new JTextField(20);
-        JButton btnSearchKat = createButton("Cari", new Color(52, 152, 219));
+        // Search Panel
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
+        searchPanel.setOpaque(false);
+        
+        JLabel lblSearch = new JLabel("🔍 Cari:");
+        lblSearch.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtSearchKategori = createStyledTextField(20);
+        JButton btnSearchKat = createStyledButton("Cari", new Color(52, 152, 219));
         btnSearchKat.addActionListener(e -> loadKategori(txtSearchKategori.getText()));
-        searchPanel.add(new JLabel("Cari:"));
+        
+        searchPanel.add(lblSearch);
         searchPanel.add(txtSearchKategori);
         searchPanel.add(btnSearchKat);
         
@@ -118,15 +192,18 @@ public class FormDataMasterObat extends JFrame {
         modelKategori = new DefaultTableModel(colKategori, 0) {
             public boolean isCellEditable(int row, int col) { return false; }
         };
-        tblKategori = new JTable(modelKategori);
+        tblKategori = createStyledTable(modelKategori);
         tblKategori.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 if (evt.getClickCount() == 1) selectKategori();
             }
         });
         
+        JScrollPane scrollPane = new JScrollPane(tblKategori);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
+        
         tablePanel.add(searchPanel, BorderLayout.NORTH);
-        tablePanel.add(new JScrollPane(tblKategori), BorderLayout.CENTER);
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
         
         panel.add(formPanel, BorderLayout.NORTH);
         panel.add(tablePanel, BorderLayout.CENTER);
@@ -136,35 +213,55 @@ public class FormDataMasterObat extends JFrame {
     
     // ==================== PANEL JENIS OBAT ====================
     private JPanel createJenisPanel() {
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBackground(new Color(245, 247, 250));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         
-        // Panel Form
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createTitledBorder("Form Jenis Obat"));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(20, 25, 20, 25)
+        ));
         
-        gbc.gridx = 0; gbc.gridy = 0;
-        formPanel.add(new JLabel("Kategori Penyakit:"), gbc);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        
+        JLabel titleForm = new JLabel("Form Input Jenis Obat");
+        titleForm.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        titleForm.setForeground(new Color(155, 89, 182));
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        formPanel.add(titleForm, gbc);
+        
+        gbc.gridwidth = 1;
+        gbc.gridx = 0; gbc.gridy = 1;
+        JLabel lbl1 = new JLabel("Kategori Penyakit:");
+        lbl1.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl1, gbc);
+        
         gbc.gridx = 1;
-        cmbKategoriJenis = new JComboBox<>();
-        cmbKategoriJenis.setPreferredSize(new Dimension(300, 25));
+        cmbKategoriJenis = createStyledComboBox();
         formPanel.add(cmbKategoriJenis, gbc);
         
-        gbc.gridx = 0; gbc.gridy = 1;
-        formPanel.add(new JLabel("Jenis Obat:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 2;
+        JLabel lbl2 = new JLabel("Jenis Obat:");
+        lbl2.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl2, gbc);
+        
         gbc.gridx = 1;
         cmbJenisObat = new JComboBox<>(new String[]{"generik", "paten"});
-        cmbJenisObat.setPreferredSize(new Dimension(300, 25));
+        styleComboBox(cmbJenisObat);
         formPanel.add(cmbJenisObat, gbc);
         
-        gbc.gridx = 1; gbc.gridy = 2;
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnTambahJenis = createButton("Tambah", new Color(46, 204, 113));
-        JButton btnHapusJenis = createButton("Hapus", new Color(231, 76, 60));
-        JButton btnResetJenis = createButton("Reset", new Color(149, 165, 166));
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+        btnPanel.setOpaque(false);
+        
+        JButton btnTambahJenis = createStyledButton("➕ Tambah", new Color(46, 204, 113));
+        JButton btnHapusJenis = createStyledButton("🗑️ Hapus", new Color(231, 76, 60));
+        JButton btnResetJenis = createStyledButton("🔄 Reset", new Color(149, 165, 166));
         
         btnTambahJenis.addActionListener(e -> tambahJenis());
         btnHapusJenis.addActionListener(e -> hapusJenis());
@@ -175,17 +272,22 @@ public class FormDataMasterObat extends JFrame {
         btnPanel.add(btnResetJenis);
         formPanel.add(btnPanel, gbc);
         
-        // Panel Tabel
         JPanel tablePanel = new JPanel(new BorderLayout());
-        tablePanel.setBorder(BorderFactory.createTitledBorder("Daftar Jenis Obat"));
+        tablePanel.setBackground(Color.WHITE);
+        tablePanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
         
         String[] colJenis = {"ID", "Kategori Penyakit", "Jenis Obat"};
         modelJenis = new DefaultTableModel(colJenis, 0) {
             public boolean isCellEditable(int row, int col) { return false; }
         };
-        tblJenis = new JTable(modelJenis);
+        tblJenis = createStyledTable(modelJenis);
         
-        tablePanel.add(new JScrollPane(tblJenis), BorderLayout.CENTER);
+        JScrollPane scrollPane = new JScrollPane(tblJenis);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
         
         panel.add(formPanel, BorderLayout.NORTH);
         panel.add(tablePanel, BorderLayout.CENTER);
@@ -195,49 +297,74 @@ public class FormDataMasterObat extends JFrame {
     
     // ==================== PANEL MERK OBAT ====================
     private JPanel createMerkPanel() {
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBackground(new Color(245, 247, 250));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         
-        // Panel Form
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createTitledBorder("Form Merk Obat"));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(20, 25, 20, 25)
+        ));
         
-        gbc.gridx = 0; gbc.gridy = 0;
-        formPanel.add(new JLabel("Kategori Penyakit:"), gbc);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        
+        JLabel titleForm = new JLabel("Form Input Merk Obat");
+        titleForm.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        titleForm.setForeground(new Color(155, 89, 182));
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        formPanel.add(titleForm, gbc);
+        
+        gbc.gridwidth = 1;
+        gbc.gridx = 0; gbc.gridy = 1;
+        JLabel lbl1 = new JLabel("Kategori Penyakit:");
+        lbl1.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl1, gbc);
+        
         gbc.gridx = 1;
-        cmbKategoriMerk = new JComboBox<>();
-        cmbKategoriMerk.setPreferredSize(new Dimension(300, 25));
+        cmbKategoriMerk = createStyledComboBox();
         cmbKategoriMerk.addActionListener(e -> loadJenisForMerk());
         formPanel.add(cmbKategoriMerk, gbc);
         
-        gbc.gridx = 0; gbc.gridy = 1;
-        formPanel.add(new JLabel("Jenis Obat:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 2;
+        JLabel lbl2 = new JLabel("Jenis Obat:");
+        lbl2.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl2, gbc);
+        
         gbc.gridx = 1;
-        cmbJenisMerk = new JComboBox<>();
-        cmbJenisMerk.setPreferredSize(new Dimension(300, 25));
+        cmbJenisMerk = createStyledComboBox();
         formPanel.add(cmbJenisMerk, gbc);
         
-        gbc.gridx = 0; gbc.gridy = 2;
-        formPanel.add(new JLabel("Nama Merk:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 3;
+        JLabel lbl3 = new JLabel("Nama Merk:");
+        lbl3.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl3, gbc);
+        
         gbc.gridx = 1;
-        txtMerk = new JTextField(30);
+        txtMerk = createStyledTextField(35);
         formPanel.add(txtMerk, gbc);
         
-        gbc.gridx = 0; gbc.gridy = 3;
-        formPanel.add(new JLabel("Pabrik:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 4;
+        JLabel lbl4 = new JLabel("Pabrik:");
+        lbl4.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl4, gbc);
+        
         gbc.gridx = 1;
-        txtPabrik = new JTextField(30);
+        txtPabrik = createStyledTextField(35);
         formPanel.add(txtPabrik, gbc);
         
-        gbc.gridx = 1; gbc.gridy = 4;
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnTambahMerk = createButton("Tambah", new Color(46, 204, 113));
-        JButton btnUpdateMerk = createButton("Update", new Color(52, 152, 219));
-        JButton btnHapusMerk = createButton("Hapus", new Color(231, 76, 60));
-        JButton btnResetMerk = createButton("Reset", new Color(149, 165, 166));
+        gbc.gridx = 0; gbc.gridy = 5; gbc.gridwidth = 2;
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+        btnPanel.setOpaque(false);
+        
+        JButton btnTambahMerk = createStyledButton("➕ Tambah", new Color(46, 204, 113));
+        JButton btnUpdateMerk = createStyledButton("✏️ Update", new Color(52, 152, 219));
+        JButton btnHapusMerk = createStyledButton("🗑️ Hapus", new Color(231, 76, 60));
+        JButton btnResetMerk = createStyledButton("🔄 Reset", new Color(149, 165, 166));
         
         btnTambahMerk.addActionListener(e -> tambahMerk());
         btnUpdateMerk.addActionListener(e -> updateMerk());
@@ -250,15 +377,18 @@ public class FormDataMasterObat extends JFrame {
         btnPanel.add(btnResetMerk);
         formPanel.add(btnPanel, gbc);
         
-        // Panel Tabel
         JPanel tablePanel = new JPanel(new BorderLayout());
-        tablePanel.setBorder(BorderFactory.createTitledBorder("Daftar Merk Obat"));
+        tablePanel.setBackground(Color.WHITE);
+        tablePanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
         
         String[] colMerk = {"ID", "Jenis ID", "Kategori", "Jenis", "Nama Merk", "Pabrik"};
         modelMerk = new DefaultTableModel(colMerk, 0) {
             public boolean isCellEditable(int row, int col) { return false; }
         };
-        tblMerk = new JTable(modelMerk);
+        tblMerk = createStyledTable(modelMerk);
         tblMerk.getColumnModel().getColumn(1).setMinWidth(0);
         tblMerk.getColumnModel().getColumn(1).setMaxWidth(0);
         tblMerk.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -267,7 +397,9 @@ public class FormDataMasterObat extends JFrame {
             }
         });
         
-        tablePanel.add(new JScrollPane(tblMerk), BorderLayout.CENTER);
+        JScrollPane scrollPane = new JScrollPane(tblMerk);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
         
         panel.add(formPanel, BorderLayout.NORTH);
         panel.add(tablePanel, BorderLayout.CENTER);
@@ -277,51 +409,75 @@ public class FormDataMasterObat extends JFrame {
     
     // ==================== PANEL BENTUK OBAT ====================
     private JPanel createBentukPanel() {
-        JPanel panel = new JPanel(new BorderLayout(10, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setBackground(new Color(245, 247, 250));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         
-        // Panel Form
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createTitledBorder("Form Bentuk Obat"));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(20, 25, 20, 25)
+        ));
         
-        gbc.gridx = 0; gbc.gridy = 0;
-        formPanel.add(new JLabel("Kategori Penyakit:"), gbc);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        
+        JLabel titleForm = new JLabel("Form Input Bentuk Obat");
+        titleForm.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        titleForm.setForeground(new Color(155, 89, 182));
+        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        formPanel.add(titleForm, gbc);
+        
+        gbc.gridwidth = 1;
+        gbc.gridx = 0; gbc.gridy = 1;
+        JLabel lbl1 = new JLabel("Kategori Penyakit:");
+        lbl1.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl1, gbc);
+        
         gbc.gridx = 1;
-        cmbKategoriBentuk = new JComboBox<>();
-        cmbKategoriBentuk.setPreferredSize(new Dimension(300, 25));
+        cmbKategoriBentuk = createStyledComboBox();
         cmbKategoriBentuk.addActionListener(e -> loadJenisForBentuk());
         formPanel.add(cmbKategoriBentuk, gbc);
         
-        gbc.gridx = 0; gbc.gridy = 1;
-        formPanel.add(new JLabel("Jenis Obat:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 2;
+        JLabel lbl2 = new JLabel("Jenis Obat:");
+        lbl2.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl2, gbc);
+        
         gbc.gridx = 1;
-        cmbJenisBentuk = new JComboBox<>();
-        cmbJenisBentuk.setPreferredSize(new Dimension(300, 25));
+        cmbJenisBentuk = createStyledComboBox();
         cmbJenisBentuk.addActionListener(e -> loadMerkForBentuk());
         formPanel.add(cmbJenisBentuk, gbc);
         
-        gbc.gridx = 0; gbc.gridy = 2;
-        formPanel.add(new JLabel("Merk Obat:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 3;
+        JLabel lbl3 = new JLabel("Merk Obat:");
+        lbl3.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl3, gbc);
+        
         gbc.gridx = 1;
-        cmbMerkBentuk = new JComboBox<>();
-        cmbMerkBentuk.setPreferredSize(new Dimension(300, 25));
+        cmbMerkBentuk = createStyledComboBox();
         formPanel.add(cmbMerkBentuk, gbc);
         
-        gbc.gridx = 0; gbc.gridy = 3;
-        formPanel.add(new JLabel("Bentuk Obat:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 4;
+        JLabel lbl4 = new JLabel("Bentuk Obat:");
+        lbl4.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        formPanel.add(lbl4, gbc);
+        
         gbc.gridx = 1;
         cmbBentukObat = new JComboBox<>(new String[]{"tablet", "kapsul", "cair", "salep", "sirup"});
-        cmbBentukObat.setPreferredSize(new Dimension(300, 25));
+        styleComboBox(cmbBentukObat);
         formPanel.add(cmbBentukObat, gbc);
         
-        gbc.gridx = 1; gbc.gridy = 4;
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnTambahBentuk = createButton("Tambah", new Color(46, 204, 113));
-        JButton btnHapusBentuk = createButton("Hapus", new Color(231, 76, 60));
-        JButton btnResetBentuk = createButton("Reset", new Color(149, 165, 166));
+        gbc.gridx = 0; gbc.gridy = 5; gbc.gridwidth = 2;
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+        btnPanel.setOpaque(false);
+        
+        JButton btnTambahBentuk = createStyledButton("➕ Tambah", new Color(46, 204, 113));
+        JButton btnHapusBentuk = createStyledButton("🗑️ Hapus", new Color(231, 76, 60));
+        JButton btnResetBentuk = createStyledButton("🔄 Reset", new Color(149, 165, 166));
         
         btnTambahBentuk.addActionListener(e -> tambahBentuk());
         btnHapusBentuk.addActionListener(e -> hapusBentuk());
@@ -332,24 +488,107 @@ public class FormDataMasterObat extends JFrame {
         btnPanel.add(btnResetBentuk);
         formPanel.add(btnPanel, gbc);
         
-        // Panel Tabel
         JPanel tablePanel = new JPanel(new BorderLayout());
-        tablePanel.setBorder(BorderFactory.createTitledBorder("Daftar Bentuk Obat"));
+        tablePanel.setBackground(Color.WHITE);
+        tablePanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
         
         String[] colBentuk = {"ID", "Merk ID", "Kategori", "Jenis", "Merk", "Bentuk"};
         modelBentuk = new DefaultTableModel(colBentuk, 0) {
             public boolean isCellEditable(int row, int col) { return false; }
         };
-        tblBentuk = new JTable(modelBentuk);
+        tblBentuk = createStyledTable(modelBentuk);
         tblBentuk.getColumnModel().getColumn(1).setMinWidth(0);
         tblBentuk.getColumnModel().getColumn(1).setMaxWidth(0);
         
-        tablePanel.add(new JScrollPane(tblBentuk), BorderLayout.CENTER);
+        JScrollPane scrollPane = new JScrollPane(tblBentuk);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
         
         panel.add(formPanel, BorderLayout.NORTH);
         panel.add(tablePanel, BorderLayout.CENTER);
         
         return panel;
+    }
+    
+    // ==================== STYLING METHODS ====================
+    private JTextField createStyledTextField(int columns) {
+        JTextField textField = new JTextField(columns);
+        textField.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        textField.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
+        return textField;
+    }
+    
+    private JComboBox<String> createStyledComboBox() {
+        JComboBox<String> comboBox = new JComboBox<>();
+        styleComboBox(comboBox);
+        return comboBox;
+    }
+    
+    private void styleComboBox(JComboBox<String> comboBox) {
+        comboBox.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        comboBox.setPreferredSize(new Dimension(350, 32));
+        comboBox.setBackground(Color.WHITE);
+    }
+    
+    private JButton createStyledButton(String text, Color color) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                
+                if (getModel().isPressed()) {
+                    g2.setColor(color.darker());
+                } else if (getModel().isRollover()) {
+                    g2.setColor(color.brighter());
+                } else {
+                    g2.setColor(color);
+                }
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setForeground(Color.WHITE);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(110, 35));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+    
+    private JTable createStyledTable(DefaultTableModel model) {
+        JTable table = new JTable(model);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        table.setRowHeight(28);
+        table.setGridColor(new Color(230, 230, 230));
+        table.setSelectionBackground(new Color(155, 89, 182, 50));
+        table.setSelectionForeground(Color.BLACK);
+        table.setShowVerticalLines(true);
+        table.setShowHorizontalLines(true);
+        
+        // Header styling
+        JTableHeader header = table.getTableHeader();
+        header.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        header.setBackground(new Color(155, 89, 182));
+        header.setForeground(Color.WHITE);
+        header.setPreferredSize(new Dimension(header.getWidth(), 35));
+        
+        // Center align for ID column
+        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
+        table.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
+        table.getColumnModel().getColumn(0).setPreferredWidth(50);
+        
+        return table;
     }
     
     // ==================== CRUD KATEGORI ====================
@@ -380,7 +619,7 @@ public class FormDataMasterObat extends JFrame {
         String desk = txtDeskKategori.getText().trim();
         
         if (nama.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nama kategori harus diisi!");
+            JOptionPane.showMessageDialog(this, "Nama kategori harus diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -393,18 +632,18 @@ public class FormDataMasterObat extends JFrame {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "Kategori berhasil ditambahkan!");
+            JOptionPane.showMessageDialog(this, "Kategori berhasil ditambahkan!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
             resetFormKategori();
             loadAllData();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
     
     private void updateKategori() {
         int row = tblKategori.getSelectedRow();
         if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih data yang akan diupdate!");
+            JOptionPane.showMessageDialog(this, "Pilih data yang akan diupdate!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -413,7 +652,7 @@ public class FormDataMasterObat extends JFrame {
         String desk = txtDeskKategori.getText().trim();
         
         if (nama.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nama kategori harus diisi!");
+            JOptionPane.showMessageDialog(this, "Nama kategori harus diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -427,18 +666,18 @@ public class FormDataMasterObat extends JFrame {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "Kategori berhasil diupdate!");
+            JOptionPane.showMessageDialog(this, "Kategori berhasil diupdate!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
             resetFormKategori();
             loadAllData();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
     
     private void hapusKategori() {
         int row = tblKategori.getSelectedRow();
         if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih data yang akan dihapus!");
+            JOptionPane.showMessageDialog(this, "Pilih data yang akan dihapus!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -453,11 +692,11 @@ public class FormDataMasterObat extends JFrame {
                 ps.executeUpdate();
                 ps.close();
                 
-                JOptionPane.showMessageDialog(this, "Kategori berhasil dihapus!");
+                JOptionPane.showMessageDialog(this, "Kategori berhasil dihapus!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
                 resetFormKategori();
                 loadAllData();
             } catch (SQLException e) {
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -502,7 +741,7 @@ public class FormDataMasterObat extends JFrame {
     
     private void tambahJenis() {
         if (cmbKategoriJenis.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Pilih kategori terlebih dahulu!");
+            JOptionPane.showMessageDialog(this, "Pilih kategori terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -519,18 +758,18 @@ public class FormDataMasterObat extends JFrame {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "Jenis obat berhasil ditambahkan!");
+            JOptionPane.showMessageDialog(this, "Jenis obat berhasil ditambahkan!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
             resetFormJenis();
             loadAllData();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
     
     private void hapusJenis() {
         int row = tblJenis.getSelectedRow();
         if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih data yang akan dihapus!");
+            JOptionPane.showMessageDialog(this, "Pilih data yang akan dihapus!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -545,17 +784,17 @@ public class FormDataMasterObat extends JFrame {
                 ps.executeUpdate();
                 ps.close();
                 
-                JOptionPane.showMessageDialog(this, "Jenis obat berhasil dihapus!");
+                JOptionPane.showMessageDialog(this, "Jenis obat berhasil dihapus!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
                 resetFormJenis();
                 loadAllData();
             } catch (SQLException e) {
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
     
     private void resetFormJenis() {
-        cmbKategoriJenis.setSelectedIndex(0);
+        if (cmbKategoriJenis.getItemCount() > 0) cmbKategoriJenis.setSelectedIndex(0);
         cmbJenisObat.setSelectedIndex(0);
         tblJenis.clearSelection();
     }
@@ -613,7 +852,7 @@ public class FormDataMasterObat extends JFrame {
     
     private void tambahMerk() {
         if (cmbJenisMerk.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Pilih kategori dan jenis terlebih dahulu!");
+            JOptionPane.showMessageDialog(this, "Pilih kategori dan jenis terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -623,7 +862,7 @@ public class FormDataMasterObat extends JFrame {
         String pabrik = txtPabrik.getText().trim();
         
         if (merk.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nama merk harus diisi!");
+            JOptionPane.showMessageDialog(this, "Nama merk harus diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -637,23 +876,23 @@ public class FormDataMasterObat extends JFrame {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "Merk obat berhasil ditambahkan!");
+            JOptionPane.showMessageDialog(this, "Merk obat berhasil ditambahkan!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
             resetFormMerk();
             loadAllData();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
     
     private void updateMerk() {
         int row = tblMerk.getSelectedRow();
         if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih data yang akan diupdate!");
+            JOptionPane.showMessageDialog(this, "Pilih data yang akan diupdate!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
         if (cmbJenisMerk.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Pilih kategori dan jenis terlebih dahulu!");
+            JOptionPane.showMessageDialog(this, "Pilih kategori dan jenis terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -664,7 +903,7 @@ public class FormDataMasterObat extends JFrame {
         String pabrik = txtPabrik.getText().trim();
         
         if (merk.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nama merk harus diisi!");
+            JOptionPane.showMessageDialog(this, "Nama merk harus diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -679,18 +918,18 @@ public class FormDataMasterObat extends JFrame {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "Merk obat berhasil diupdate!");
+            JOptionPane.showMessageDialog(this, "Merk obat berhasil diupdate!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
             resetFormMerk();
             loadAllData();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
     
     private void hapusMerk() {
         int row = tblMerk.getSelectedRow();
         if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih data yang akan dihapus!");
+            JOptionPane.showMessageDialog(this, "Pilih data yang akan dihapus!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -705,11 +944,11 @@ public class FormDataMasterObat extends JFrame {
                 ps.executeUpdate();
                 ps.close();
                 
-                JOptionPane.showMessageDialog(this, "Merk obat berhasil dihapus!");
+                JOptionPane.showMessageDialog(this, "Merk obat berhasil dihapus!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
                 resetFormMerk();
                 loadAllData();
             } catch (SQLException e) {
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -717,7 +956,6 @@ public class FormDataMasterObat extends JFrame {
     private void selectMerk() {
         int row = tblMerk.getSelectedRow();
         if (row != -1) {
-            // Set kategori
             String kategori = modelMerk.getValueAt(row, 2).toString();
             for (int i = 0; i < cmbKategoriMerk.getItemCount(); i++) {
                 if (cmbKategoriMerk.getItemAt(i).contains(kategori)) {
@@ -726,9 +964,7 @@ public class FormDataMasterObat extends JFrame {
                 }
             }
             
-            // Set jenis
             int jenisId = (int) modelMerk.getValueAt(row, 1);
-            String jenis = modelMerk.getValueAt(row, 3).toString();
             for (int i = 0; i < cmbJenisMerk.getItemCount(); i++) {
                 if (cmbJenisMerk.getItemAt(i).startsWith(jenisId + " - ")) {
                     cmbJenisMerk.setSelectedIndex(i);
@@ -827,7 +1063,7 @@ public class FormDataMasterObat extends JFrame {
     
     private void tambahBentuk() {
         if (cmbMerkBentuk.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Pilih kategori, jenis, dan merk terlebih dahulu!");
+            JOptionPane.showMessageDialog(this, "Pilih kategori, jenis, dan merk terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -844,18 +1080,18 @@ public class FormDataMasterObat extends JFrame {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "Bentuk obat berhasil ditambahkan!");
+            JOptionPane.showMessageDialog(this, "Bentuk obat berhasil ditambahkan!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
             resetFormBentuk();
             loadAllData();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
     
     private void hapusBentuk() {
         int row = tblBentuk.getSelectedRow();
         if (row == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih data yang akan dihapus!");
+            JOptionPane.showMessageDialog(this, "Pilih data yang akan dihapus!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -870,11 +1106,11 @@ public class FormDataMasterObat extends JFrame {
                 ps.executeUpdate();
                 ps.close();
                 
-                JOptionPane.showMessageDialog(this, "Bentuk obat berhasil dihapus!");
+                JOptionPane.showMessageDialog(this, "Bentuk obat berhasil dihapus!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
                 resetFormBentuk();
                 loadAllData();
             } catch (SQLException e) {
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -915,14 +1151,5 @@ public class FormDataMasterObat extends JFrame {
         } catch (SQLException e) {
             e.printStackTrace();
         }
-    }
-    
-    private JButton createButton(String text, Color color) {
-        JButton button = new JButton(text);
-        button.setBackground(color);
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setPreferredSize(new Dimension(100, 30));
-        return button;
     }
 }
