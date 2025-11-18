@@ -251,8 +251,9 @@ public class FormDataMasterObat extends JFrame {
         formPanel.add(lbl2, gbc);
         
         gbc.gridx = 1;
-        cmbJenisObat = new JComboBox<>(new String[]{"generik", "paten"});
+        cmbJenisObat = new JComboBox<>(new String[]{"-- Pilih Jenis Obat --", "generik", "paten"});
         styleComboBox(cmbJenisObat);
+        cmbJenisObat.setSelectedIndex(0);
         formPanel.add(cmbJenisObat, gbc);
         
         gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
@@ -467,8 +468,9 @@ public class FormDataMasterObat extends JFrame {
         formPanel.add(lbl4, gbc);
         
         gbc.gridx = 1;
-        cmbBentukObat = new JComboBox<>(new String[]{"tablet", "kapsul", "cair", "salep", "sirup"});
+        cmbBentukObat = new JComboBox<>(new String[]{"-- Pilih Bentuk Obat --", "tablet", "kapsul", "cair", "salep", "sirup"});
         styleComboBox(cmbBentukObat);
+        cmbBentukObat.setSelectedIndex(0);
         formPanel.add(cmbBentukObat, gbc);
         
         gbc.gridx = 0; gbc.gridy = 5; gbc.gridwidth = 2;
@@ -739,15 +741,52 @@ public class FormDataMasterObat extends JFrame {
         }
     }
     
+    // Method untuk cek apakah jenis obat sudah ada untuk kategori tertentu
+    private boolean isJenisExist(int kategoriId, String namaJenis) {
+        try {
+            Connection conn = DatabaseConnection.getConnection();
+            String sql = "SELECT COUNT(*) FROM jenis_obat WHERE kategori_id = ? AND nama_jenis = ?";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setInt(1, kategoriId);
+            ps.setString(2, namaJenis);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                int count = rs.getInt(1);
+                rs.close();
+                ps.close();
+                return count > 0;
+            }
+            rs.close();
+            ps.close();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+    
     private void tambahJenis() {
-        if (cmbKategoriJenis.getSelectedItem() == null) {
+        if (cmbKategoriJenis.getSelectedIndex() == -1) {
             JOptionPane.showMessageDialog(this, "Pilih kategori terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        if (cmbJenisObat.getSelectedIndex() == 0) {
+            JOptionPane.showMessageDialog(this, "Pilih jenis obat terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
         String selected = cmbKategoriJenis.getSelectedItem().toString();
         int kategoriId = Integer.parseInt(selected.split(" - ")[0]);
         String jenis = cmbJenisObat.getSelectedItem().toString();
+        
+        // Cek apakah jenis obat sudah ada untuk kategori ini
+        if (isJenisExist(kategoriId, jenis)) {
+            JOptionPane.showMessageDialog(this, 
+                "Jenis obat '" + jenis + "' sudah ada untuk kategori ini!\nTidak dapat menambahkan duplikat.", 
+                "Peringatan", 
+                JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         
         try {
             Connection conn = DatabaseConnection.getConnection();
@@ -794,7 +833,7 @@ public class FormDataMasterObat extends JFrame {
     }
     
     private void resetFormJenis() {
-        if (cmbKategoriJenis.getItemCount() > 0) cmbKategoriJenis.setSelectedIndex(0);
+        cmbKategoriJenis.setSelectedIndex(-1);
         cmbJenisObat.setSelectedIndex(0);
         tblJenis.clearSelection();
     }
@@ -829,7 +868,7 @@ public class FormDataMasterObat extends JFrame {
     
     private void loadJenisForMerk() {
         cmbJenisMerk.removeAllItems();
-        if (cmbKategoriMerk.getSelectedItem() == null) return;
+        if (cmbKategoriMerk.getSelectedIndex() == -1) return;
         
         String selected = cmbKategoriMerk.getSelectedItem().toString();
         int kategoriId = Integer.parseInt(selected.split(" - ")[0]);
@@ -845,13 +884,18 @@ public class FormDataMasterObat extends JFrame {
             }
             rs.close();
             ps.close();
+            
+            // Set agar tidak ada yang terpilih
+            if (cmbJenisMerk.getItemCount() > 0) {
+                cmbJenisMerk.setSelectedIndex(-1);
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
     }
     
     private void tambahMerk() {
-        if (cmbJenisMerk.getSelectedItem() == null) {
+        if (cmbJenisMerk.getSelectedIndex() == -1) {
             JOptionPane.showMessageDialog(this, "Pilih kategori dan jenis terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -891,7 +935,7 @@ public class FormDataMasterObat extends JFrame {
             return;
         }
         
-        if (cmbJenisMerk.getSelectedItem() == null) {
+        if (cmbJenisMerk.getSelectedIndex() == -1) {
             JOptionPane.showMessageDialog(this, "Pilih kategori dan jenis terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -979,7 +1023,8 @@ public class FormDataMasterObat extends JFrame {
     }
     
     private void resetFormMerk() {
-        if (cmbKategoriMerk.getItemCount() > 0) cmbKategoriMerk.setSelectedIndex(0);
+        cmbKategoriMerk.setSelectedIndex(-1);
+        cmbJenisMerk.removeAllItems();
         txtMerk.setText("");
         txtPabrik.setText("");
         tblMerk.clearSelection();
@@ -1017,7 +1062,7 @@ public class FormDataMasterObat extends JFrame {
     private void loadJenisForBentuk() {
         cmbJenisBentuk.removeAllItems();
         cmbMerkBentuk.removeAllItems();
-        if (cmbKategoriBentuk.getSelectedItem() == null) return;
+        if (cmbKategoriBentuk.getSelectedIndex() == -1) return;
         
         String selected = cmbKategoriBentuk.getSelectedItem().toString();
         int kategoriId = Integer.parseInt(selected.split(" - ")[0]);
@@ -1033,6 +1078,11 @@ public class FormDataMasterObat extends JFrame {
             }
             rs.close();
             ps.close();
+            
+            // Set agar tidak ada yang terpilih
+            if (cmbJenisBentuk.getItemCount() > 0) {
+                cmbJenisBentuk.setSelectedIndex(-1);
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -1040,7 +1090,7 @@ public class FormDataMasterObat extends JFrame {
     
     private void loadMerkForBentuk() {
         cmbMerkBentuk.removeAllItems();
-        if (cmbJenisBentuk.getSelectedItem() == null) return;
+        if (cmbJenisBentuk.getSelectedIndex() == -1) return;
         
         String selected = cmbJenisBentuk.getSelectedItem().toString();
         int jenisId = Integer.parseInt(selected.split(" - ")[0]);
@@ -1056,14 +1106,24 @@ public class FormDataMasterObat extends JFrame {
             }
             rs.close();
             ps.close();
+            
+            // Set agar tidak ada yang terpilih
+            if (cmbMerkBentuk.getItemCount() > 0) {
+                cmbMerkBentuk.setSelectedIndex(-1);
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
     }
     
     private void tambahBentuk() {
-        if (cmbMerkBentuk.getSelectedItem() == null) {
+        if (cmbMerkBentuk.getSelectedIndex() == -1) {
             JOptionPane.showMessageDialog(this, "Pilih kategori, jenis, dan merk terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        if (cmbBentukObat.getSelectedIndex() == 0) {
+            JOptionPane.showMessageDialog(this, "Pilih bentuk obat terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -1116,7 +1176,9 @@ public class FormDataMasterObat extends JFrame {
     }
     
     private void resetFormBentuk() {
-        if (cmbKategoriBentuk.getItemCount() > 0) cmbKategoriBentuk.setSelectedIndex(0);
+        cmbKategoriBentuk.setSelectedIndex(-1);
+        cmbJenisBentuk.removeAllItems();
+        cmbMerkBentuk.removeAllItems();
         cmbBentukObat.setSelectedIndex(0);
         tblBentuk.clearSelection();
     }
@@ -1148,6 +1210,17 @@ public class FormDataMasterObat extends JFrame {
             }
             rs.close();
             st.close();
+            
+            // Set agar tidak ada yang terpilih saat pertama kali load
+            if (cmbKategoriJenis.getItemCount() > 0) {
+                cmbKategoriJenis.setSelectedIndex(-1);
+            }
+            if (cmbKategoriMerk.getItemCount() > 0) {
+                cmbKategoriMerk.setSelectedIndex(-1);
+            }
+            if (cmbKategoriBentuk.getItemCount() > 0) {
+                cmbKategoriBentuk.setSelectedIndex(-1);
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }

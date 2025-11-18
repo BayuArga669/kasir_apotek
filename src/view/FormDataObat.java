@@ -4,9 +4,10 @@ package view;
 import config.DatabaseConnection;
 import java.awt.*;
 import java.sql.*;
-import java.text.SimpleDateFormat;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
 import com.toedter.calendar.JDateChooser;
 
 public class FormDataObat extends JFrame {
@@ -22,29 +23,71 @@ public class FormDataObat extends JFrame {
     }
     
     private void initComponents() {
-        setTitle("Kelola Data Obat");
-        setSize(1200, 700);
+        setTitle("Kelola Data Obat - Apotek Sehat");
+        setSize(1300, 750);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         
-        // Panel utama
-        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
-        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        // Main Panel
+        JPanel mainPanel = new JPanel(new BorderLayout());
+        mainPanel.setBackground(new Color(245, 247, 250));
         
-        // Panel header
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        JLabel lblTitle = new JLabel("DATA OBAT");
-        lblTitle.setFont(new Font("Arial", Font.BOLD, 20));
-        headerPanel.add(lblTitle, BorderLayout.WEST);
+        // Header Panel dengan gradient
+        JPanel headerPanel = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2d = (Graphics2D) g;
+                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                GradientPaint gp = new GradientPaint(0, 0, new Color(46, 204, 113), 
+                                                     getWidth(), 0, new Color(39, 174, 96));
+                g2d.setPaint(gp);
+                g2d.fillRect(0, 0, getWidth(), getHeight());
+            }
+        };
+        headerPanel.setPreferredSize(new Dimension(1300, 70));
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 25, 15, 25));
+        
+        JLabel lblTitle = new JLabel("💊 KELOLA DATA OBAT");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblTitle.setForeground(Color.WHITE);
         
         // Panel pencarian
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        txtSearch = new JTextField(20);
-        btnSearch = new JButton("Cari");
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        searchPanel.setOpaque(false);
+        
+        JLabel lblSearch = new JLabel("🔍");
+        lblSearch.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 18));
+        lblSearch.setForeground(Color.WHITE);
+        
+        txtSearch = new JTextField(25);
+        txtSearch.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtSearch.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
+        
+        btnSearch = createHeaderButton("Cari", new Color(52, 152, 219));
         btnSearch.addActionListener(e -> loadData(txtSearch.getText()));
-        searchPanel.add(new JLabel("Pencarian:"));
+        
+        searchPanel.add(lblSearch);
         searchPanel.add(txtSearch);
         searchPanel.add(btnSearch);
+        
+        headerPanel.add(lblTitle, BorderLayout.WEST);
         headerPanel.add(searchPanel, BorderLayout.EAST);
+        
+        // Content Panel
+        JPanel contentPanel = new JPanel(new BorderLayout(15, 15));
+        contentPanel.setBackground(new Color(245, 247, 250));
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        // Table Panel
+        JPanel tablePanel = new JPanel(new BorderLayout());
+        tablePanel.setBackground(Color.WHITE);
+        tablePanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 220, 220), 1),
+            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
         
         // Tabel
         String[] columns = {"ID", "Kode Obat", "Nama Obat", "Kategori", "Jenis", 
@@ -55,18 +98,92 @@ public class FormDataObat extends JFrame {
                 return false;
             }
         };
+        
         tableObat = new JTable(tableModel);
-        tableObat.getColumnModel().getColumn(0).setPreferredWidth(50);
+        tableObat.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        tableObat.setRowHeight(30);
+        tableObat.setGridColor(new Color(230, 230, 230));
+        tableObat.setSelectionBackground(new Color(46, 204, 113, 50));
+        tableObat.setSelectionForeground(Color.BLACK);
+        tableObat.setShowVerticalLines(true);
+        tableObat.setShowHorizontalLines(true);
+        
+        // Header styling
+        JTableHeader header = tableObat.getTableHeader();
+        header.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        header.setBackground(new Color(46, 204, 113));
+        header.setForeground(Color.WHITE);
+        header.setPreferredSize(new Dimension(header.getWidth(), 35));
+        
+        // Column widths
+        tableObat.getColumnModel().getColumn(0).setPreferredWidth(40);
         tableObat.getColumnModel().getColumn(1).setPreferredWidth(100);
         tableObat.getColumnModel().getColumn(2).setPreferredWidth(200);
+        tableObat.getColumnModel().getColumn(3).setPreferredWidth(120);
+        tableObat.getColumnModel().getColumn(4).setPreferredWidth(80);
+        tableObat.getColumnModel().getColumn(5).setPreferredWidth(120);
+        tableObat.getColumnModel().getColumn(6).setPreferredWidth(80);
+        tableObat.getColumnModel().getColumn(7).setPreferredWidth(100);
+        tableObat.getColumnModel().getColumn(8).setPreferredWidth(100);
+        tableObat.getColumnModel().getColumn(9).setPreferredWidth(100);
+        tableObat.getColumnModel().getColumn(10).setPreferredWidth(60);
+        tableObat.getColumnModel().getColumn(11).setPreferredWidth(100);
+        
+        // Center align untuk beberapa kolom
+        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
+        tableObat.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
+        tableObat.getColumnModel().getColumn(4).setCellRenderer(centerRenderer);
+        tableObat.getColumnModel().getColumn(6).setCellRenderer(centerRenderer);
+        tableObat.getColumnModel().getColumn(10).setCellRenderer(centerRenderer);
+        
+        // Right align untuk harga
+        DefaultTableCellRenderer rightRenderer = new DefaultTableCellRenderer();
+        rightRenderer.setHorizontalAlignment(JLabel.RIGHT);
+        tableObat.getColumnModel().getColumn(8).setCellRenderer(rightRenderer);
+        tableObat.getColumnModel().getColumn(9).setCellRenderer(rightRenderer);
+        
+        // Custom renderer untuk status stok
+        tableObat.getColumnModel().getColumn(11).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                setHorizontalAlignment(JLabel.CENTER);
+                
+                if (!isSelected) {
+                    String status = value.toString();
+                    if (status.equals("Stok Habis")) {
+                        c.setBackground(new Color(231, 76, 60, 30));
+                        setForeground(new Color(192, 57, 43));
+                    } else if (status.equals("Stok Menipis")) {
+                        c.setBackground(new Color(241, 196, 15, 30));
+                        setForeground(new Color(243, 156, 18));
+                    } else if (status.equals("Stok Cukup")) {
+                        c.setBackground(new Color(46, 204, 113, 30));
+                        setForeground(new Color(39, 174, 96));
+                    } else {
+                        c.setBackground(Color.WHITE);
+                        setForeground(Color.BLACK);
+                    }
+                }
+                
+                return c;
+            }
+        });
+        
         JScrollPane scrollPane = new JScrollPane(tableObat);
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
         
         // Panel tombol
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
-        btnTambah = createButton("Tambah", new Color(46, 204, 113));
-        btnEdit = createButton("Edit", new Color(52, 152, 219));
-        btnHapus = createButton("Hapus", new Color(231, 76, 60));
-        btnRefresh = createButton("Refresh", new Color(149, 165, 166));
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        buttonPanel.setOpaque(false);
+        
+        btnTambah = createStyledButton("➕ Tambah", new Color(46, 204, 113));
+        btnEdit = createStyledButton("✏️ Edit", new Color(52, 152, 219));
+        btnHapus = createStyledButton("🗑️ Hapus", new Color(231, 76, 60));
+        btnRefresh = createStyledButton("🔄 Refresh", new Color(149, 165, 166));
         
         btnTambah.addActionListener(e -> tambahObat());
         btnEdit.addActionListener(e -> editObat());
@@ -78,9 +195,11 @@ public class FormDataObat extends JFrame {
         buttonPanel.add(btnHapus);
         buttonPanel.add(btnRefresh);
         
+        contentPanel.add(tablePanel, BorderLayout.CENTER);
+        contentPanel.add(buttonPanel, BorderLayout.SOUTH);
+        
         mainPanel.add(headerPanel, BorderLayout.NORTH);
-        mainPanel.add(scrollPane, BorderLayout.CENTER);
-        mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+        mainPanel.add(contentPanel, BorderLayout.CENTER);
         
         add(mainPanel);
         
@@ -88,12 +207,61 @@ public class FormDataObat extends JFrame {
         txtSearch.addActionListener(e -> loadData(txtSearch.getText()));
     }
     
-    private JButton createButton(String text, Color color) {
-        JButton button = new JButton(text);
-        button.setBackground(color);
+    private JButton createHeaderButton(String text, Color color) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                
+                if (getModel().isPressed()) {
+                    g2.setColor(color.darker());
+                } else if (getModel().isRollover()) {
+                    g2.setColor(color.brighter());
+                } else {
+                    g2.setColor(color);
+                }
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
         button.setForeground(Color.WHITE);
+        button.setContentAreaFilled(false);
         button.setFocusPainted(false);
-        button.setPreferredSize(new Dimension(100, 35));
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(80, 32));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+    
+    private JButton createStyledButton(String text, Color color) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                
+                if (getModel().isPressed()) {
+                    g2.setColor(color.darker());
+                } else if (getModel().isRollover()) {
+                    g2.setColor(color.brighter());
+                } else {
+                    g2.setColor(color);
+                }
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setForeground(Color.WHITE);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(120, 38));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return button;
     }
     
@@ -122,8 +290,8 @@ public class FormDataObat extends JFrame {
                     rs.getString("nama_merk"),
                     rs.getString("nama_bentuk"),
                     rs.getString("ukuran"),
-                    String.format("Rp %,.0f", rs.getDouble("harga_beli")),
-                    String.format("Rp %,.0f", rs.getDouble("harga_jual")),
+                    String.format("Rp %,d", (int)rs.getDouble("harga_beli")),
+                    String.format("Rp %,d", (int)rs.getDouble("harga_jual")),
                     rs.getInt("stok"),
                     rs.getString("status_stok")
                 };
@@ -132,7 +300,7 @@ public class FormDataObat extends JFrame {
             rs.close();
             ps.close();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             e.printStackTrace();
         }
     }
@@ -146,7 +314,7 @@ public class FormDataObat extends JFrame {
     private void editObat() {
         int selectedRow = tableObat.getSelectedRow();
         if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih obat yang akan diedit!");
+            JOptionPane.showMessageDialog(this, "Pilih obat yang akan diedit!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -159,7 +327,7 @@ public class FormDataObat extends JFrame {
     private void hapusObat() {
         int selectedRow = tableObat.getSelectedRow();
         if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih obat yang akan dihapus!");
+            JOptionPane.showMessageDialog(this, "Pilih obat yang akan dihapus!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -180,114 +348,186 @@ public class FormDataObat extends JFrame {
                 ps.executeUpdate();
                 ps.close();
                 
-                JOptionPane.showMessageDialog(this, "Obat berhasil dihapus!");
+                JOptionPane.showMessageDialog(this, "Obat berhasil dihapus!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
                 loadData("");
             } catch (SQLException e) {
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                 e.printStackTrace();
             }
         }
     }
 }
 
-// Dialog Tambah Obat
+// Dialog Tambah Obat - Fixed Version
 class DialogTambahObat extends JDialog {
     private JComboBox<String> cmbKategori, cmbJenis, cmbMerk, cmbBentuk;
     private JTextField txtUkuran, txtKodeObat, txtHargaBeli, txtHargaJual, txtStok, txtStokMin;
     private JDateChooser dateKadaluarsa;
     private JTextArea txtDeskripsi;
-    private JButton btnSimpan, btnBatal;
+    private JButton btnSimpan, btnBatal, btnGenerateKode;
     
     public DialogTambahObat(JFrame parent) {
-        super(parent, "Tambah Obat", true);
+        super(parent, "Tambah Obat Baru", true);
         initComponents();
         loadKategori();
         setLocationRelativeTo(parent);
     }
     
     private void initComponents() {
-        setSize(600, 700);
-        setLayout(new BorderLayout(10, 10));
+        setSize(650, 750);
+        setLayout(new BorderLayout());
         
+        // Header
+        JPanel headerPanel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2d = (Graphics2D) g;
+                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                GradientPaint gp = new GradientPaint(0, 0, new Color(46, 204, 113), 
+                                                     getWidth(), 0, new Color(39, 174, 96));
+                g2d.setPaint(gp);
+                g2d.fillRect(0, 0, getWidth(), getHeight());
+            }
+        };
+        headerPanel.setPreferredSize(new Dimension(650, 60));
+        headerPanel.setLayout(new FlowLayout(FlowLayout.LEFT, 20, 15));
+        
+        JLabel lblHeader = new JLabel("➕ Tambah Obat Baru");
+        lblHeader.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblHeader.setForeground(Color.WHITE);
+        headerPanel.add(lblHeader);
+        
+        // Form Panel
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
         
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = new Insets(8, 8, 8, 8);
         gbc.gridx = 0;
         gbc.gridy = 0;
         gbc.anchor = GridBagConstraints.WEST;
         
         // Form fields
         addFormField(formPanel, gbc, "Kategori Penyakit:");
-        cmbKategori = new JComboBox<>();
-        cmbKategori.addActionListener(e -> loadJenis());
+        cmbKategori = createStyledComboBox();
+        cmbKategori.addActionListener(e -> {
+            if (cmbKategori.getSelectedIndex() > 0) {
+                loadJenis();
+            } else {
+                cmbJenis.removeAllItems();
+                cmbJenis.addItem("-- Pilih Jenis --");
+                cmbMerk.removeAllItems();
+                cmbMerk.addItem("-- Pilih Merk --");
+                cmbBentuk.removeAllItems();
+                cmbBentuk.addItem("-- Pilih Bentuk --");
+            }
+        });
         gbc.gridx = 1;
         formPanel.add(cmbKategori, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Jenis Obat:");
-        cmbJenis = new JComboBox<>();
-        cmbJenis.addActionListener(e -> loadMerk());
+        cmbJenis = createStyledComboBox();
+        cmbJenis.addItem("-- Pilih Jenis --");
+        cmbJenis.addActionListener(e -> {
+            if (cmbJenis.getSelectedIndex() > 0) {
+                loadMerk();
+            } else {
+                cmbMerk.removeAllItems();
+                cmbMerk.addItem("-- Pilih Merk --");
+                cmbBentuk.removeAllItems();
+                cmbBentuk.addItem("-- Pilih Bentuk --");
+            }
+        });
         gbc.gridx = 1;
         formPanel.add(cmbJenis, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Merk Obat:");
-        cmbMerk = new JComboBox<>();
-        cmbMerk.addActionListener(e -> loadBentuk());
+        cmbMerk = createStyledComboBox();
+        cmbMerk.addItem("-- Pilih Merk --");
+        cmbMerk.addActionListener(e -> {
+            if (cmbMerk.getSelectedIndex() > 0) {
+                loadBentuk();
+            } else {
+                cmbBentuk.removeAllItems();
+                cmbBentuk.addItem("-- Pilih Bentuk --");
+            }
+        });
         gbc.gridx = 1;
         formPanel.add(cmbMerk, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Bentuk Obat:");
-        cmbBentuk = new JComboBox<>();
+        cmbBentuk = createStyledComboBox();
+        cmbBentuk.addItem("-- Pilih Bentuk --");
         gbc.gridx = 1;
         formPanel.add(cmbBentuk, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Ukuran:");
-        txtUkuran = new JTextField(20);
+        
+        JPanel ukuranPanel = new JPanel(new BorderLayout(5, 0));
+        ukuranPanel.setBackground(Color.WHITE);
+        txtUkuran = createStyledTextField();
+        btnGenerateKode = new JButton("🔄 Generate Kode");
+        btnGenerateKode.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnGenerateKode.setBackground(new Color(52, 152, 219));
+        btnGenerateKode.setForeground(Color.WHITE);
+        btnGenerateKode.setFocusPainted(false);
+        btnGenerateKode.setBorderPainted(false);
+        btnGenerateKode.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnGenerateKode.setPreferredSize(new Dimension(140, 32));
+        btnGenerateKode.addActionListener(e -> generateKodeObat());
+        
+        ukuranPanel.add(txtUkuran, BorderLayout.CENTER);
+        ukuranPanel.add(btnGenerateKode, BorderLayout.EAST);
+        
         gbc.gridx = 1;
-        formPanel.add(txtUkuran, gbc);
+        formPanel.add(ukuranPanel, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Kode Obat:");
-        txtKodeObat = new JTextField(20);
+        txtKodeObat = createStyledTextField();
+        txtKodeObat.setEditable(false);
+        txtKodeObat.setBackground(new Color(245, 245, 245));
         gbc.gridx = 1;
         formPanel.add(txtKodeObat, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Harga Beli:");
-        txtHargaBeli = new JTextField(20);
+        txtHargaBeli = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtHargaBeli, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Harga Jual:");
-        txtHargaJual = new JTextField(20);
+        txtHargaJual = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtHargaJual, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Stok:");
-        txtStok = new JTextField(20);
+        txtStok = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtStok, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Stok Minimum:");
-        txtStokMin = new JTextField(20);
+        txtStokMin = createStyledTextField();
+        txtStokMin.setText("10"); // Default
         gbc.gridx = 1;
         formPanel.add(txtStokMin, gbc);
         
@@ -296,6 +536,8 @@ class DialogTambahObat extends JDialog {
         addFormField(formPanel, gbc, "Tanggal Kadaluarsa:");
         dateKadaluarsa = new JDateChooser();
         dateKadaluarsa.setDateFormatString("yyyy-MM-dd");
+        dateKadaluarsa.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        dateKadaluarsa.setPreferredSize(new Dimension(300, 32));
         gbc.gridx = 1;
         formPanel.add(dateKadaluarsa, gbc);
         
@@ -303,39 +545,90 @@ class DialogTambahObat extends JDialog {
         gbc.gridy++;
         addFormField(formPanel, gbc, "Deskripsi:");
         txtDeskripsi = new JTextArea(3, 20);
-        txtDeskripsi.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+        txtDeskripsi.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtDeskripsi.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
         gbc.gridx = 1;
         formPanel.add(new JScrollPane(txtDeskripsi), gbc);
         
         // Panel tombol
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        btnSimpan = new JButton("Simpan");
-        btnSimpan.setBackground(new Color(46, 204, 113));
-        btnSimpan.setForeground(Color.WHITE);
-        btnSimpan.setPreferredSize(new Dimension(100, 35));
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
+        buttonPanel.setBackground(Color.WHITE);
+        
+        btnSimpan = createDialogButton("💾 Simpan", new Color(46, 204, 113));
         btnSimpan.addActionListener(e -> simpan());
         
-        btnBatal = new JButton("Batal");
-        btnBatal.setBackground(new Color(149, 165, 166));
-        btnBatal.setForeground(Color.WHITE);
-        btnBatal.setPreferredSize(new Dimension(100, 35));
+        btnBatal = createDialogButton("✖️ Batal", new Color(149, 165, 166));
         btnBatal.addActionListener(e -> dispose());
         
         buttonPanel.add(btnSimpan);
         buttonPanel.add(btnBatal);
         
+        add(headerPanel, BorderLayout.NORTH);
         add(new JScrollPane(formPanel), BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
     }
     
+    private JTextField createStyledTextField() {
+        JTextField textField = new JTextField();
+        textField.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        textField.setPreferredSize(new Dimension(300, 32));
+        textField.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
+        return textField;
+    }
+    
+    private JComboBox<String> createStyledComboBox() {
+        JComboBox<String> comboBox = new JComboBox<>();
+        comboBox.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        comboBox.setPreferredSize(new Dimension(300, 32));
+        comboBox.setBackground(Color.WHITE);
+        return comboBox;
+    }
+    
+    private JButton createDialogButton(String text, Color color) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                
+                if (getModel().isPressed()) {
+                    g2.setColor(color.darker());
+                } else if (getModel().isRollover()) {
+                    g2.setColor(color.brighter());
+                } else {
+                    g2.setColor(color);
+                }
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        button.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        button.setForeground(Color.WHITE);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(130, 40));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+    
     private void addFormField(JPanel panel, GridBagConstraints gbc, String label) {
         JLabel lbl = new JLabel(label);
-        lbl.setFont(new Font("Arial", Font.BOLD, 12));
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
         panel.add(lbl, gbc);
     }
     
     private void loadKategori() {
         cmbKategori.removeAllItems();
+        cmbKategori.addItem("-- Pilih Kategori --");
+        
         try {
             Connection conn = DatabaseConnection.getConnection();
             String sql = "SELECT * FROM kategori_penyakit ORDER BY nama_kategori";
@@ -353,14 +646,20 @@ class DialogTambahObat extends JDialog {
     
     private void loadJenis() {
         cmbJenis.removeAllItems();
-        if (cmbKategori.getSelectedItem() == null) return;
+        cmbJenis.addItem("-- Pilih Jenis --");
+        cmbMerk.removeAllItems();
+        cmbMerk.addItem("-- Pilih Merk --");
+        cmbBentuk.removeAllItems();
+        cmbBentuk.addItem("-- Pilih Bentuk --");
+        
+        if (cmbKategori.getSelectedIndex() == 0) return;
         
         String selected = cmbKategori.getSelectedItem().toString();
         int kategoriId = Integer.parseInt(selected.split(" - ")[0]);
         
         try {
             Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM jenis_obat WHERE kategori_id = ?";
+            String sql = "SELECT * FROM jenis_obat WHERE kategori_id = ? ORDER BY nama_jenis";
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, kategoriId);
             ResultSet rs = ps.executeQuery();
@@ -376,14 +675,18 @@ class DialogTambahObat extends JDialog {
     
     private void loadMerk() {
         cmbMerk.removeAllItems();
-        if (cmbJenis.getSelectedItem() == null) return;
+        cmbMerk.addItem("-- Pilih Merk --");
+        cmbBentuk.removeAllItems();
+        cmbBentuk.addItem("-- Pilih Bentuk --");
+        
+        if (cmbJenis.getSelectedIndex() == 0) return;
         
         String selected = cmbJenis.getSelectedItem().toString();
         int jenisId = Integer.parseInt(selected.split(" - ")[0]);
         
         try {
             Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM merk_obat WHERE jenis_id = ?";
+            String sql = "SELECT * FROM merk_obat WHERE jenis_id = ? ORDER BY nama_merk";
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, jenisId);
             ResultSet rs = ps.executeQuery();
@@ -399,14 +702,16 @@ class DialogTambahObat extends JDialog {
     
     private void loadBentuk() {
         cmbBentuk.removeAllItems();
-        if (cmbMerk.getSelectedItem() == null) return;
+        cmbBentuk.addItem("-- Pilih Bentuk --");
+        
+        if (cmbMerk.getSelectedIndex() == 0) return;
         
         String selected = cmbMerk.getSelectedItem().toString();
         int merkId = Integer.parseInt(selected.split(" - ")[0]);
         
         try {
             Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM bentuk_obat WHERE merk_id = ?";
+            String sql = "SELECT * FROM bentuk_obat WHERE merk_id = ? ORDER BY nama_bentuk";
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setInt(1, merkId);
             ResultSet rs = ps.executeQuery();
@@ -420,10 +725,111 @@ class DialogTambahObat extends JDialog {
         }
     }
     
+    private void generateKodeObat() {
+        // Validasi input
+        if (cmbMerk.getSelectedIndex() == 0) {
+            JOptionPane.showMessageDialog(this, "Pilih merk obat terlebih dahulu!", 
+                "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        if (cmbBentuk.getSelectedIndex() == 0) {
+            JOptionPane.showMessageDialog(this, "Pilih bentuk obat terlebih dahulu!", 
+                "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        String ukuran = txtUkuran.getText().trim();
+        if (ukuran.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Masukkan ukuran obat terlebih dahulu!", 
+                "Peringatan", JOptionPane.WARNING_MESSAGE);
+            txtUkuran.requestFocus();
+            return;
+        }
+        
+        try {
+            // Ambil data merk dan bentuk
+            String selectedMerk = cmbMerk.getSelectedItem().toString();
+            String merkNama = selectedMerk.split(" - ")[1];
+            
+            String selectedBentuk = cmbBentuk.getSelectedItem().toString();
+            String bentukNama = selectedBentuk.split(" - ")[1];
+            
+            // Generate kode: MERK-BENTUK-UKURAN
+            // Contoh: PCT-TAB-500 (Paracetamol-Tablet-500mg)
+            String merkCode = merkNama.substring(0, Math.min(3, merkNama.length())).toUpperCase();
+            String bentukCode = bentukNama.substring(0, Math.min(3, bentukNama.length())).toUpperCase();
+            String ukuranCode = ukuran.replaceAll("[^a-zA-Z0-9]", "").toUpperCase();
+            
+            // Batasi panjang ukuran
+            if (ukuranCode.length() > 10) {
+                ukuranCode = ukuranCode.substring(0, 10);
+            }
+            
+            String kodeObat = merkCode + "-" + bentukCode + "-" + ukuranCode;
+            
+            // Cek apakah kode sudah ada
+            Connection conn = DatabaseConnection.getConnection();
+            String sqlCheck = "SELECT COUNT(*) as count FROM obat WHERE kode_obat = ?";
+            PreparedStatement psCheck = conn.prepareStatement(sqlCheck);
+            psCheck.setString(1, kodeObat);
+            ResultSet rs = psCheck.executeQuery();
+            
+            if (rs.next() && rs.getInt("count") > 0) {
+                // Jika sudah ada, tambahkan angka
+                int counter = 1;
+                String newKode = kodeObat;
+                do {
+                    newKode = kodeObat + counter;
+                    psCheck.setString(1, newKode);
+                    rs = psCheck.executeQuery();
+                    rs.next();
+                    counter++;
+                } while (rs.getInt("count") > 0);
+                kodeObat = newKode;
+            }
+            
+            rs.close();
+            psCheck.close();
+            
+            txtKodeObat.setText(kodeObat);
+            
+            JOptionPane.showMessageDialog(this, 
+                "Kode obat berhasil di-generate: " + kodeObat, 
+                "Sukses", 
+                JOptionPane.INFORMATION_MESSAGE);
+            
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), 
+                "Error", JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }
+    
     private void simpan() {
         try {
-            if (cmbBentuk.getSelectedItem() == null) {
-                JOptionPane.showMessageDialog(this, "Lengkapi semua data!");
+            // Validasi
+            if (cmbKategori.getSelectedIndex() == 0) {
+                JOptionPane.showMessageDialog(this, "Pilih kategori penyakit!", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
+            if (cmbJenis.getSelectedIndex() == 0) {
+                JOptionPane.showMessageDialog(this, "Pilih jenis obat!", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
+            if (cmbMerk.getSelectedIndex() == 0) {
+                JOptionPane.showMessageDialog(this, "Pilih merk obat!", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
+            if (cmbBentuk.getSelectedIndex() == 0) {
+                JOptionPane.showMessageDialog(this, "Pilih bentuk obat!", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             
@@ -432,15 +838,30 @@ class DialogTambahObat extends JDialog {
             
             String ukuran = txtUkuran.getText().trim();
             String kodeObat = txtKodeObat.getText().trim();
+            
+            if (ukuran.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Masukkan ukuran obat!", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
+            if (kodeObat.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Kode obat belum di-generate! Klik tombol 'Generate Kode'", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
+            if (txtHargaBeli.getText().trim().isEmpty() || txtHargaJual.getText().trim().isEmpty() ||
+                txtStok.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Lengkapi semua field harga dan stok!", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
             double hargaBeli = Double.parseDouble(txtHargaBeli.getText());
             double hargaJual = Double.parseDouble(txtHargaJual.getText());
             int stok = Integer.parseInt(txtStok.getText());
             int stokMin = Integer.parseInt(txtStokMin.getText());
-            
-            if (ukuran.isEmpty() || kodeObat.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Ukuran dan Kode Obat harus diisi!");
-                return;
-            }
             
             Connection conn = DatabaseConnection.getConnection();
             String sql = "INSERT INTO obat (bentuk_id, ukuran, kode_obat, harga_beli, harga_jual, " +
@@ -465,12 +886,20 @@ class DialogTambahObat extends JDialog {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "Obat berhasil ditambahkan!");
+            JOptionPane.showMessageDialog(this, "Obat berhasil ditambahkan!", 
+                "Sukses", JOptionPane.INFORMATION_MESSAGE);
             dispose();
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Format angka tidak valid!");
+            JOptionPane.showMessageDialog(this, "Format angka tidak valid!", 
+                "Error", JOptionPane.ERROR_MESSAGE);
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            if (e.getMessage().contains("Duplicate entry")) {
+                JOptionPane.showMessageDialog(this, "Kode obat sudah digunakan! Silakan generate ulang.", 
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), 
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            }
             e.printStackTrace();
         }
     }
@@ -494,63 +923,87 @@ class DialogEditObat extends JDialog {
     }
     
     private void initComponents() {
-        setSize(500, 550);
-        setLayout(new BorderLayout(10, 10));
+        setSize(600, 650);
+        setLayout(new BorderLayout());
         
+        // Header
+        JPanel headerPanel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2d = (Graphics2D) g;
+                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                GradientPaint gp = new GradientPaint(0, 0, new Color(52, 152, 219), 
+                                                     getWidth(), 0, new Color(41, 128, 185));
+                g2d.setPaint(gp);
+                g2d.fillRect(0, 0, getWidth(), getHeight());
+            }
+        };
+        headerPanel.setPreferredSize(new Dimension(600, 60));
+        headerPanel.setLayout(new FlowLayout(FlowLayout.LEFT, 20, 15));
+        
+        JLabel lblHeader = new JLabel("✏️ Edit Data Obat");
+        lblHeader.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblHeader.setForeground(Color.WHITE);
+        headerPanel.add(lblHeader);
+        
+        // Form Panel
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
         
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = new Insets(8, 8, 8, 8);
         gbc.gridx = 0;
         gbc.gridy = 0;
         
         addFormField(formPanel, gbc, "Nama Obat:");
         lblNamaObat = new JLabel();
-        lblNamaObat.setFont(new Font("Arial", Font.BOLD, 12));
+        lblNamaObat.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblNamaObat.setForeground(new Color(52, 152, 219));
         gbc.gridx = 1;
         formPanel.add(lblNamaObat, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Ukuran:");
-        txtUkuran = new JTextField(20);
+        txtUkuran = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtUkuran, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Kode Obat:");
-        txtKodeObat = new JTextField(20);
+        txtKodeObat = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtKodeObat, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Harga Beli:");
-        txtHargaBeli = new JTextField(20);
+        txtHargaBeli = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtHargaBeli, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Harga Jual:");
-        txtHargaJual = new JTextField(20);
+        txtHargaJual = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtHargaJual, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Stok:");
-        txtStok = new JTextField(20);
+        txtStok = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtStok, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
         addFormField(formPanel, gbc, "Stok Minimum:");
-        txtStokMin = new JTextField(20);
+        txtStokMin = createStyledTextField();
         gbc.gridx = 1;
         formPanel.add(txtStokMin, gbc);
         
@@ -559,6 +1012,8 @@ class DialogEditObat extends JDialog {
         addFormField(formPanel, gbc, "Tanggal Kadaluarsa:");
         dateKadaluarsa = new JDateChooser();
         dateKadaluarsa.setDateFormatString("yyyy-MM-dd");
+        dateKadaluarsa.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        dateKadaluarsa.setPreferredSize(new Dimension(300, 32));
         gbc.gridx = 1;
         formPanel.add(dateKadaluarsa, gbc);
         
@@ -566,34 +1021,75 @@ class DialogEditObat extends JDialog {
         gbc.gridy++;
         addFormField(formPanel, gbc, "Deskripsi:");
         txtDeskripsi = new JTextArea(3, 20);
-        txtDeskripsi.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+        txtDeskripsi.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtDeskripsi.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
         gbc.gridx = 1;
         formPanel.add(new JScrollPane(txtDeskripsi), gbc);
         
         // Panel tombol
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        btnSimpan = new JButton("Simpan");
-        btnSimpan.setBackground(new Color(52, 152, 219));
-        btnSimpan.setForeground(Color.WHITE);
-        btnSimpan.setPreferredSize(new Dimension(100, 35));
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
+        buttonPanel.setBackground(Color.WHITE);
+        
+        btnSimpan = createDialogButton("💾 Simpan", new Color(52, 152, 219));
         btnSimpan.addActionListener(e -> simpan());
         
-        btnBatal = new JButton("Batal");
-        btnBatal.setBackground(new Color(149, 165, 166));
-        btnBatal.setForeground(Color.WHITE);
-        btnBatal.setPreferredSize(new Dimension(100, 35));
+        btnBatal = createDialogButton("✖️ Batal", new Color(149, 165, 166));
         btnBatal.addActionListener(e -> dispose());
         
         buttonPanel.add(btnSimpan);
         buttonPanel.add(btnBatal);
         
+        add(headerPanel, BorderLayout.NORTH);
         add(formPanel, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
     }
     
+    private JTextField createStyledTextField() {
+        JTextField textField = new JTextField();
+        textField.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        textField.setPreferredSize(new Dimension(300, 32));
+        textField.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
+        return textField;
+    }
+    
+    private JButton createDialogButton(String text, Color color) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                
+                if (getModel().isPressed()) {
+                    g2.setColor(color.darker());
+                } else if (getModel().isRollover()) {
+                    g2.setColor(color.brighter());
+                } else {
+                    g2.setColor(color);
+                }
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        button.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        button.setForeground(Color.WHITE);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(130, 40));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+    
     private void addFormField(JPanel panel, GridBagConstraints gbc, String label) {
         JLabel lbl = new JLabel(label);
-        lbl.setFont(new Font("Arial", Font.BOLD, 12));
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
         panel.add(lbl, gbc);
     }
     
@@ -639,7 +1135,7 @@ class DialogEditObat extends JDialog {
             int stokMin = Integer.parseInt(txtStokMin.getText());
             
             if (ukuran.isEmpty() || kodeObat.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Ukuran dan Kode Obat harus diisi!");
+                JOptionPane.showMessageDialog(this, "Ukuran dan Kode Obat harus diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             
@@ -666,12 +1162,12 @@ class DialogEditObat extends JDialog {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "Obat berhasil diupdate!");
+            JOptionPane.showMessageDialog(this, "Obat berhasil diupdate!", "Sukses", JOptionPane.INFORMATION_MESSAGE);
             dispose();
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Format angka tidak valid!");
+            JOptionPane.showMessageDialog(this, "Format angka tidak valid!", "Error", JOptionPane.ERROR_MESSAGE);
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             e.printStackTrace();
         }
     }

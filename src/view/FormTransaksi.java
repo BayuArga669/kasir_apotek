@@ -9,17 +9,18 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.JOptionPane;
+import javax.swing.border.EmptyBorder;
 
 public class FormTransaksi extends JFrame {
     
-    private JComboBox<String> cmbKategori, cmbJenis, cmbMerk, cmbBentuk, cmbUkuran;
-    private JTextField txtKodeObat, txtNamaObat, txtHarga, txtJumlah, txtNamaCustomer;
+    private JPanel panelKategori, panelProduk;
+    private JTextField txtSearch, txtNamaCustomer;
     private JTextField txtSubtotal, txtDiskon, txtPajak, txtTotal, txtBayar, txtKembalian;
-    private JButton btnTambah, btnHapus, btnBayar, btnBatal, btnCariKode;
+    private JButton btnBayar, btnBatal;
     private JTable tableKeranjang;
     private DefaultTableModel tableModel;
     private String nomorTransaksi;
+    private int selectedKategoriId = 0;
     
     public FormTransaksi() {
         initComponents();
@@ -29,158 +30,151 @@ public class FormTransaksi extends JFrame {
     }
     
     private void initComponents() {
-        setTitle("Transaksi Penjualan");
-        setSize(1400, 800);
+        setTitle("POS - Apotek");
+        setSize(1600, 900);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLayout(new BorderLayout());
         
-        // Main Panel
-        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
-        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        
-        // Header
+        // HEADER
         JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(new Color(52, 152, 219));
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+        headerPanel.setBackground(new Color(26, 188, 156));
+        headerPanel.setBorder(new EmptyBorder(12, 20, 12, 20));
         
-        JLabel lblTitle = new JLabel("TRANSAKSI PENJUALAN");
-        lblTitle.setFont(new Font("Arial", Font.BOLD, 20));
+        JLabel lblTitle = new JLabel("⚕ POINT OF SALE");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblTitle.setForeground(Color.WHITE);
         
-        JLabel lblInfo = new JLabel("No: " + nomorTransaksi + " | Kasir: " + SessionManager.getCurrentNamaLengkap());
-        lblInfo.setFont(new Font("Arial", Font.PLAIN, 14));
-        lblInfo.setForeground(Color.WHITE);
+        JLabel lblInfo = new JLabel(nomorTransaksi + " • " + SessionManager.getCurrentNamaLengkap());
+        lblInfo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        lblInfo.setForeground(new Color(255, 255, 255, 200));
         
         headerPanel.add(lblTitle, BorderLayout.WEST);
         headerPanel.add(lblInfo, BorderLayout.EAST);
         
-        // Content Panel (Split Left & Right)
-        JPanel contentPanel = new JPanel(new GridLayout(1, 2, 10, 10));
+        // MAIN CONTENT
+        JPanel mainPanel = new JPanel(new GridLayout(1, 2, 12, 0));
+        mainPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
+        mainPanel.setBackground(new Color(240, 242, 245));
         
-        // LEFT PANEL - Pilih Obat
-        JPanel leftPanel = new JPanel(new BorderLayout(5, 5));
-        leftPanel.setBorder(BorderFactory.createTitledBorder("Pilih Obat"));
+        // ===== LEFT PANEL - PRODUK =====
+        JPanel leftPanel = new JPanel(new BorderLayout(0, 8));
+        leftPanel.setBackground(Color.WHITE);
+        leftPanel.setBorder(BorderFactory.createLineBorder(new Color(220, 224, 228), 1));
         
-        JPanel formObatPanel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.gridx = 0;
-        gbc.gridy = 0;
+        // Top Panel: Search + Kategori
+        JPanel topPanel = new JPanel(new BorderLayout(0, 0));
+        topPanel.setBackground(Color.WHITE);
         
-        // Kategori
-        formObatPanel.add(new JLabel("Kategori Penyakit:"), gbc);
-        cmbKategori = new JComboBox<>();
-        cmbKategori.addActionListener(e -> loadJenis());
-        gbc.gridx = 1;
-        formObatPanel.add(cmbKategori, gbc);
+        // Search Bar
+        JPanel searchPanel = new JPanel(new BorderLayout(8, 0));
+        searchPanel.setBackground(Color.WHITE);
+        searchPanel.setBorder(new EmptyBorder(12, 12, 8, 12));
         
-        // Jenis
-        gbc.gridx = 0;
-        gbc.gridy++;
-        formObatPanel.add(new JLabel("Jenis (Generik/Paten):"), gbc);
-        cmbJenis = new JComboBox<>();
-        cmbJenis.addActionListener(e -> loadMerk());
-        gbc.gridx = 1;
-        formObatPanel.add(cmbJenis, gbc);
+        txtSearch = new JTextField();
+        txtSearch.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtSearch.setPreferredSize(new Dimension(0, 36));
+        txtSearch.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(206, 212, 218), 1, true),
+            new EmptyBorder(6, 12, 6, 12)
+        ));
+        txtSearch.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                searchProduk();
+            }
+        });
         
-        // Merk
-        gbc.gridx = 0;
-        gbc.gridy++;
-        formObatPanel.add(new JLabel("Merk Obat:"), gbc);
-        cmbMerk = new JComboBox<>();
-        cmbMerk.addActionListener(e -> loadBentuk());
-        gbc.gridx = 1;
-        formObatPanel.add(cmbMerk, gbc);
+        JLabel lblSearchIcon = new JLabel("🔍");
+        lblSearchIcon.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        lblSearchIcon.setBorder(new EmptyBorder(0, 0, 0, 8));
         
-        // Bentuk
-        gbc.gridx = 0;
-        gbc.gridy++;
-        formObatPanel.add(new JLabel("Bentuk Obat:"), gbc);
-        cmbBentuk = new JComboBox<>();
-        cmbBentuk.addActionListener(e -> loadUkuran());
-        gbc.gridx = 1;
-        formObatPanel.add(cmbBentuk, gbc);
+        JPanel searchInputPanel = new JPanel(new BorderLayout());
+        searchInputPanel.setBackground(Color.WHITE);
+        searchInputPanel.add(lblSearchIcon, BorderLayout.WEST);
+        searchInputPanel.add(txtSearch, BorderLayout.CENTER);
         
-        // Ukuran
-        gbc.gridx = 0;
-        gbc.gridy++;
-        formObatPanel.add(new JLabel("Ukuran:"), gbc);
-        cmbUkuran = new JComboBox<>();
-        cmbUkuran.addActionListener(e -> loadDetailObat());
-        gbc.gridx = 1;
-        formObatPanel.add(cmbUkuran, gbc);
+        searchPanel.add(searchInputPanel, BorderLayout.CENTER);
+        
+        // Panel Kategori
+        panelKategori = new JPanel();
+        panelKategori.setLayout(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        panelKategori.setBackground(Color.WHITE);
+        panelKategori.setBorder(new EmptyBorder(0, 12, 8, 12));
+        
+        JScrollPane scrollKategori = new JScrollPane(panelKategori);
+        scrollKategori.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_ALWAYS);
+        scrollKategori.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
+        scrollKategori.setPreferredSize(new Dimension(0, 70));
+        scrollKategori.setBorder(null);
+        scrollKategori.getHorizontalScrollBar().setUnitIncrement(16);
+        
+        topPanel.add(searchPanel, BorderLayout.NORTH);
+        topPanel.add(scrollKategori, BorderLayout.CENTER);
         
         // Separator
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.gridwidth = 2;
-        formObatPanel.add(new JSeparator(), gbc);
+        JSeparator separator = new JSeparator();
+        separator.setForeground(new Color(233, 236, 239));
         
-        // Cari dengan Kode
-        gbc.gridy++;
-        gbc.gridwidth = 1;
-        formObatPanel.add(new JLabel("Atau Cari Kode Obat:"), gbc);
-        JPanel panelCari = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
-        txtKodeObat = new JTextField(15);
-        btnCariKode = new JButton("Cari");
-        btnCariKode.addActionListener(e -> cariObatByKode());
-        panelCari.add(txtKodeObat);
-        panelCari.add(btnCariKode);
-        gbc.gridx = 1;
-        formObatPanel.add(panelCari, gbc);
+        // Panel Produk (Grid)
+        JPanel produkContainer = new JPanel(new BorderLayout());
+        produkContainer.setBackground(Color.WHITE);
         
-        // Detail Obat
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.gridwidth = 2;
-        formObatPanel.add(new JSeparator(), gbc);
+        panelProduk = new JPanel();
+        panelProduk.setLayout(new GridLayout(0, 3, 10, 10)); // 3 kolom per baris
+        panelProduk.setBackground(Color.WHITE);
+        panelProduk.setBorder(new EmptyBorder(12, 12, 12, 12));
         
-        gbc.gridy++;
-        gbc.gridwidth = 1;
-        formObatPanel.add(new JLabel("Nama Obat:"), gbc);
-        txtNamaObat = new JTextField(20);
-        txtNamaObat.setEditable(false);
-        txtNamaObat.setBackground(Color.LIGHT_GRAY);
-        gbc.gridx = 1;
-        formObatPanel.add(txtNamaObat, gbc);
+        JScrollPane scrollProduk = new JScrollPane(panelProduk);
+        scrollProduk.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollProduk.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollProduk.getVerticalScrollBar().setUnitIncrement(16);
+        scrollProduk.setBorder(null);
+        scrollProduk.setBackground(Color.WHITE);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
-        formObatPanel.add(new JLabel("Harga:"), gbc);
-        txtHarga = new JTextField(20);
-        txtHarga.setEditable(false);
-        txtHarga.setBackground(Color.LIGHT_GRAY);
-        gbc.gridx = 1;
-        formObatPanel.add(txtHarga, gbc);
+        produkContainer.add(scrollProduk, BorderLayout.CENTER);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
-        formObatPanel.add(new JLabel("Jumlah:"), gbc);
-        txtJumlah = new JTextField(20);
-        gbc.gridx = 1;
-        formObatPanel.add(txtJumlah, gbc);
+        leftPanel.add(topPanel, BorderLayout.NORTH);
+        leftPanel.add(produkContainer, BorderLayout.CENTER);
         
-        // Tombol Tambah
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.gridwidth = 2;
-        btnTambah = new JButton("Tambah ke Keranjang");
-        btnTambah.setBackground(new Color(46, 204, 113));
-        btnTambah.setForeground(Color.WHITE);
-        btnTambah.setPreferredSize(new Dimension(200, 40));
-        btnTambah.addActionListener(e -> tambahKeKeranjang());
-        formObatPanel.add(btnTambah, gbc);
+        // ===== RIGHT PANEL - KERANJANG & PEMBAYARAN =====
+        JPanel rightPanel = new JPanel(new BorderLayout(0, 0));
+        rightPanel.setBackground(Color.WHITE);
+        rightPanel.setBorder(BorderFactory.createLineBorder(new Color(220, 224, 228), 1));
         
-        leftPanel.add(formObatPanel, BorderLayout.NORTH);
+        // Keranjang Header
+        JPanel keranjangHeader = new JPanel(new BorderLayout());
+        keranjangHeader.setBackground(new Color(248, 249, 250));
+        keranjangHeader.setBorder(new EmptyBorder(12, 15, 12, 15));
         
-        // RIGHT PANEL - Keranjang & Pembayaran
-        JPanel rightPanel = new JPanel(new BorderLayout(5, 5));
+        JLabel lblKeranjang = new JLabel("🛒 KERANJANG");
+        lblKeranjang.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblKeranjang.setForeground(new Color(52, 58, 64));
         
-        // Tabel Keranjang
-        JPanel keranjangPanel = new JPanel(new BorderLayout());
-        keranjangPanel.setBorder(BorderFactory.createTitledBorder("Keranjang Belanja"));
+        JButton btnClearAll = new JButton("Kosongkan");
+        btnClearAll.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        btnClearAll.setForeground(new Color(220, 53, 69));
+        btnClearAll.setBackground(Color.WHITE);
+        btnClearAll.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 53, 69), 1),
+            new EmptyBorder(4, 12, 4, 12)
+        ));
+        btnClearAll.setFocusPainted(false);
+        btnClearAll.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnClearAll.addActionListener(e -> {
+            if (tableModel.getRowCount() > 0) {
+                int confirm = JOptionPane.showConfirmDialog(this, "Kosongkan keranjang?", 
+                    "Konfirmasi", JOptionPane.YES_NO_OPTION);
+                if (confirm == JOptionPane.YES_OPTION) {
+                    tableModel.setRowCount(0);
+                    hitungSubtotal();
+                }
+            }
+        });
         
-        String[] columns = {"ID Obat", "Nama Obat", "Harga", "Jumlah", "Subtotal"};
+        keranjangHeader.add(lblKeranjang, BorderLayout.WEST);
+        keranjangHeader.add(btnClearAll, BorderLayout.EAST);
+        
+        // Table Keranjang
+        String[] columns = {"Produk", "Harga", "Qty", "Subtotal", "ID"};
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -188,144 +182,233 @@ public class FormTransaksi extends JFrame {
             }
         };
         tableKeranjang = new JTable(tableModel);
-        JScrollPane scrollPane = new JScrollPane(tableKeranjang);
+        tableKeranjang.getColumnModel().getColumn(4).setMinWidth(0);
+        tableKeranjang.getColumnModel().getColumn(4).setMaxWidth(0);
+        tableKeranjang.getColumnModel().getColumn(0).setPreferredWidth(180);
+        tableKeranjang.getColumnModel().getColumn(1).setPreferredWidth(90);
+        tableKeranjang.getColumnModel().getColumn(2).setPreferredWidth(50);
+        tableKeranjang.getColumnModel().getColumn(3).setPreferredWidth(90);
+        tableKeranjang.setRowHeight(32);
+        tableKeranjang.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        tableKeranjang.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 11));
+        tableKeranjang.getTableHeader().setBackground(new Color(248, 249, 250));
+        tableKeranjang.setSelectionBackground(new Color(224, 247, 250));
+        tableKeranjang.setSelectionForeground(new Color(52, 58, 64));
+        tableKeranjang.setShowVerticalLines(false);
+        tableKeranjang.setIntercellSpacing(new Dimension(0, 1));
         
-        btnHapus = new JButton("Hapus Item");
-        btnHapus.setBackground(new Color(231, 76, 60));
+        JScrollPane scrollKeranjang = new JScrollPane(tableKeranjang);
+        scrollKeranjang.setBorder(null);
+        
+        JButton btnHapus = new JButton("🗑 Hapus Item");
+        btnHapus.setBackground(new Color(220, 53, 69));
         btnHapus.setForeground(Color.WHITE);
+        btnHapus.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnHapus.setFocusPainted(false);
+        btnHapus.setBorderPainted(false);
+        btnHapus.setPreferredSize(new Dimension(0, 32));
+        btnHapus.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnHapus.addActionListener(e -> hapusDariKeranjang());
         
-        JPanel btnHapusPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        btnHapusPanel.add(btnHapus);
+        JPanel keranjangBtnPanel = new JPanel(new BorderLayout());
+        keranjangBtnPanel.setBackground(Color.WHITE);
+        keranjangBtnPanel.setBorder(new EmptyBorder(8, 15, 8, 15));
+        keranjangBtnPanel.add(btnHapus, BorderLayout.EAST);
         
-        keranjangPanel.add(scrollPane, BorderLayout.CENTER);
-        keranjangPanel.add(btnHapusPanel, BorderLayout.SOUTH);
+        JPanel keranjangPanel = new JPanel(new BorderLayout());
+        keranjangPanel.setBackground(Color.WHITE);
+        keranjangPanel.add(keranjangHeader, BorderLayout.NORTH);
+        keranjangPanel.add(scrollKeranjang, BorderLayout.CENTER);
+        keranjangPanel.add(keranjangBtnPanel, BorderLayout.SOUTH);
         
-        // Panel Pembayaran
+        // Pembayaran Panel
         JPanel pembayaranPanel = new JPanel(new GridBagLayout());
-        pembayaranPanel.setBorder(BorderFactory.createTitledBorder("Pembayaran"));
+        pembayaranPanel.setBackground(new Color(248, 249, 250));
+        pembayaranPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
         
-        gbc = new GridBagConstraints();
+        GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.gridx = 0;
-        gbc.gridy = 0;
+        gbc.insets = new Insets(4, 0, 4, 0);
         
-        pembayaranPanel.add(new JLabel("Nama Customer:"), gbc);
-        txtNamaCustomer = new JTextField(15);
-        gbc.gridx = 1;
+        // Customer
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.35;
+        pembayaranPanel.add(createLabel("Customer"), gbc);
+        gbc.gridx = 1; gbc.weightx = 0.65;
+        txtNamaCustomer = createTextField();
         pembayaranPanel.add(txtNamaCustomer, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
-        pembayaranPanel.add(new JLabel("Subtotal:"), gbc);
-        txtSubtotal = new JTextField(15);
+        // Subtotal
+        gbc.gridx = 0; gbc.gridy++; gbc.weightx = 0.35;
+        pembayaranPanel.add(createLabel("Subtotal"), gbc);
+        gbc.gridx = 1; gbc.weightx = 0.65;
+        txtSubtotal = createTextField();
         txtSubtotal.setEditable(false);
-        txtSubtotal.setBackground(Color.LIGHT_GRAY);
-        gbc.gridx = 1;
+        txtSubtotal.setBackground(Color.WHITE);
+        txtSubtotal.setText("Rp 0");
         pembayaranPanel.add(txtSubtotal, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
-        pembayaranPanel.add(new JLabel("Diskon (Rp):"), gbc);
-        txtDiskon = new JTextField(15);
+        // Diskon
+        gbc.gridx = 0; gbc.gridy++;
+        pembayaranPanel.add(createLabel("Diskon"), gbc);
+        gbc.gridx = 1;
+        txtDiskon = createTextField();
         txtDiskon.setText("0");
         txtDiskon.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyReleased(java.awt.event.KeyEvent evt) {
                 hitungTotal();
             }
         });
-        gbc.gridx = 1;
         pembayaranPanel.add(txtDiskon, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
-        pembayaranPanel.add(new JLabel("Pajak (Rp):"), gbc);
-        txtPajak = new JTextField(15);
+        // Pajak
+        gbc.gridx = 0; gbc.gridy++;
+        pembayaranPanel.add(createLabel("Pajak"), gbc);
+        gbc.gridx = 1;
+        txtPajak = createTextField();
         txtPajak.setText("0");
         txtPajak.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyReleased(java.awt.event.KeyEvent evt) {
                 hitungTotal();
             }
         });
-        gbc.gridx = 1;
         pembayaranPanel.add(txtPajak, gbc);
         
+        // Separator
+        gbc.gridx = 0; gbc.gridy++; gbc.gridwidth = 2;
+        gbc.insets = new Insets(8, 0, 8, 0);
+        JSeparator sep = new JSeparator();
+        pembayaranPanel.add(sep, gbc);
+        
+        // Total
+        gbc.gridy++; gbc.gridwidth = 1;
+        gbc.insets = new Insets(4, 0, 4, 0);
         gbc.gridx = 0;
-        gbc.gridy++;
-        JLabel lblTotal = new JLabel("TOTAL:");
-        lblTotal.setFont(new Font("Arial", Font.BOLD, 14));
+        JLabel lblTotal = new JLabel("TOTAL");
+        lblTotal.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblTotal.setForeground(new Color(52, 58, 64));
         pembayaranPanel.add(lblTotal, gbc);
-        txtTotal = new JTextField(15);
-        txtTotal.setEditable(false);
-        txtTotal.setBackground(Color.YELLOW);
-        txtTotal.setFont(new Font("Arial", Font.BOLD, 14));
         gbc.gridx = 1;
+        txtTotal = createTextField();
+        txtTotal.setEditable(false);
+        txtTotal.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        txtTotal.setBackground(new Color(255, 243, 205));
+        txtTotal.setForeground(new Color(52, 58, 64));
+        txtTotal.setText("Rp 0");
         pembayaranPanel.add(txtTotal, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
-        pembayaranPanel.add(new JLabel("Uang Bayar:"), gbc);
-        txtBayar = new JTextField(15);
+        // Bayar
+        gbc.gridx = 0; gbc.gridy++;
+        pembayaranPanel.add(createLabel("Bayar"), gbc);
+        gbc.gridx = 1;
+        txtBayar = createTextField();
         txtBayar.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyReleased(java.awt.event.KeyEvent evt) {
                 hitungKembalian();
             }
         });
-        gbc.gridx = 1;
         pembayaranPanel.add(txtBayar, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
-        JLabel lblKembalian = new JLabel("KEMBALIAN:");
-        lblKembalian.setFont(new Font("Arial", Font.BOLD, 14));
+        // Kembalian
+        gbc.gridx = 0; gbc.gridy++;
+        JLabel lblKembalian = new JLabel("KEMBALIAN");
+        lblKembalian.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblKembalian.setForeground(new Color(40, 167, 69));
         pembayaranPanel.add(lblKembalian, gbc);
-        txtKembalian = new JTextField(15);
-        txtKembalian.setEditable(false);
-        txtKembalian.setBackground(Color.LIGHT_GRAY);
-        txtKembalian.setFont(new Font("Arial", Font.BOLD, 14));
         gbc.gridx = 1;
+        txtKembalian = createTextField();
+        txtKembalian.setEditable(false);
+        txtKembalian.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        txtKembalian.setBackground(new Color(212, 237, 218));
+        txtKembalian.setForeground(new Color(40, 167, 69));
+        txtKembalian.setText("Rp 0");
         pembayaranPanel.add(txtKembalian, gbc);
         
-        // Tombol Aksi
-        gbc.gridx = 0;
+        // Separator sebelum tombol
+        gbc.gridx = 0; gbc.gridy++; gbc.gridwidth = 2;
+        gbc.insets = new Insets(12, 0, 12, 0);
+        JSeparator sep2 = new JSeparator();
+        pembayaranPanel.add(sep2, gbc);
+        
+        // Buttons
         gbc.gridy++;
         gbc.gridwidth = 2;
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        gbc.gridx = 0;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 0;
         
-        btnBayar = new JButton("PROSES BAYAR");
-        btnBayar.setBackground(new Color(46, 204, 113));
-        btnBayar.setForeground(Color.WHITE);
-        btnBayar.setFont(new Font("Arial", Font.BOLD, 14));
-        btnBayar.setPreferredSize(new Dimension(150, 40));
-        btnBayar.addActionListener(e -> prosesBayar());
+        JPanel btnContainer = new JPanel();
+        btnContainer.setLayout(new GridLayout(1, 2, 12, 0));
+        btnContainer.setBackground(new Color(248, 249, 250));
+        btnContainer.setPreferredSize(new Dimension(0, 52));
         
-        btnBatal = new JButton("BATAL");
-        btnBatal.setBackground(new Color(231, 76, 60));
+        btnBatal = new JButton("❌ BATAL");
+        btnBatal.setBackground(new Color(220, 53, 69));
         btnBatal.setForeground(Color.WHITE);
-        btnBatal.setFont(new Font("Arial", Font.BOLD, 14));
-        btnBatal.setPreferredSize(new Dimension(150, 40));
+        btnBatal.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnBatal.setFocusPainted(false);
+        btnBatal.setBorderPainted(false);
+        btnBatal.setOpaque(true);
+        btnBatal.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnBatal.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                btnBatal.setBackground(new Color(200, 35, 51));
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                btnBatal.setBackground(new Color(220, 53, 69));
+            }
+        });
         btnBatal.addActionListener(e -> batalTransaksi());
         
-        btnPanel.add(btnBayar);
-        btnPanel.add(btnBatal);
-        pembayaranPanel.add(btnPanel, gbc);
+        btnBayar = new JButton("💳 BAYAR SEKARANG");
+        btnBayar.setBackground(new Color(40, 167, 69));
+        btnBayar.setForeground(Color.WHITE);
+        btnBayar.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        btnBayar.setFocusPainted(false);
+        btnBayar.setBorderPainted(false);
+        btnBayar.setOpaque(true);
+        btnBayar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnBayar.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                btnBayar.setBackground(new Color(33, 136, 56));
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                btnBayar.setBackground(new Color(40, 167, 69));
+            }
+        });
+        btnBayar.addActionListener(e -> prosesBayar());
+        
+        btnContainer.add(btnBatal);
+        btnContainer.add(btnBayar);
+        
+        pembayaranPanel.add(btnContainer, gbc);
         
         rightPanel.add(keranjangPanel, BorderLayout.CENTER);
         rightPanel.add(pembayaranPanel, BorderLayout.SOUTH);
         
-        contentPanel.add(leftPanel);
-        contentPanel.add(rightPanel);
+        mainPanel.add(leftPanel);
+        mainPanel.add(rightPanel);
         
-        mainPanel.add(headerPanel, BorderLayout.NORTH);
-        mainPanel.add(contentPanel, BorderLayout.CENTER);
-        
-        add(mainPanel);
-        
-        // Init values
-        txtSubtotal.setText("0");
-        txtTotal.setText("0");
-        txtKembalian.setText("0");
+        add(headerPanel, BorderLayout.NORTH);
+        add(mainPanel, BorderLayout.CENTER);
+    }
+    
+    private JLabel createLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        label.setForeground(new Color(73, 80, 87));
+        return label;
+    }
+    
+    private JTextField createTextField() {
+        JTextField field = new JTextField();
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        field.setPreferredSize(new Dimension(0, 34));
+        field.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(206, 212, 218), 1),
+            new EmptyBorder(4, 10, 4, 10)
+        ));
+        return field;
     }
     
     private void generateNomorTransaksi() {
@@ -334,142 +417,131 @@ public class FormTransaksi extends JFrame {
     }
     
     private void loadKategori() {
-        cmbKategori.removeAllItems();
+        panelKategori.removeAll();
+        
+        // Tombol "Semua"
+        JButton btnSemua = createKategoriButton("SEMUA", 0);
+        btnSemua.setBackground(new Color(26, 188, 156));
+        btnSemua.setForeground(Color.WHITE);
+        btnSemua.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(26, 188, 156), 1),
+            new EmptyBorder(8, 16, 8, 16)
+        ));
+        panelKategori.add(btnSemua);
+        
         try {
             Connection conn = DatabaseConnection.getConnection();
             String sql = "SELECT * FROM kategori_penyakit ORDER BY nama_kategori";
             Statement st = conn.createStatement();
             ResultSet rs = st.executeQuery(sql);
+            
             while (rs.next()) {
-                cmbKategori.addItem(rs.getInt("kategori_id") + " - " + rs.getString("nama_kategori"));
+                int id = rs.getInt("kategori_id");
+                String nama = rs.getString("nama_kategori");
+                panelKategori.add(createKategoriButton(nama, id));
             }
+            
             rs.close();
             st.close();
         } catch (SQLException e) {
             e.printStackTrace();
         }
+        
+        panelKategori.revalidate();
+        panelKategori.repaint();
+        
+        loadProduk(0);
     }
     
-    private void loadJenis() {
-        cmbJenis.removeAllItems();
-        cmbMerk.removeAllItems();
-        cmbBentuk.removeAllItems();
-        cmbUkuran.removeAllItems();
+    private JButton createKategoriButton(String nama, int kategoriId) {
+        JButton btn = new JButton(nama.toUpperCase());
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btn.setBackground(new Color(255, 255, 255));
+        btn.setForeground(new Color(52, 58, 64));
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(222, 226, 230), 1),
+            new EmptyBorder(8, 16, 8, 16)
+        ));
+        btn.setPreferredSize(new Dimension(120, 38));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setOpaque(true);
         
-        if (cmbKategori.getSelectedItem() == null) return;
-        
-        String selected = cmbKategori.getSelectedItem().toString();
-        int kategoriId = Integer.parseInt(selected.split(" - ")[0]);
-        
-        try {
-            Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM jenis_obat WHERE kategori_id = ?";
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setInt(1, kategoriId);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                cmbJenis.addItem(rs.getInt("jenis_id") + " - " + rs.getString("nama_jenis"));
+        btn.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                if (selectedKategoriId != kategoriId) {
+                    btn.setBackground(new Color(248, 249, 250));
+                }
             }
-            rs.close();
-            ps.close();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-    
-    private void loadMerk() {
-        cmbMerk.removeAllItems();
-        cmbBentuk.removeAllItems();
-        cmbUkuran.removeAllItems();
-        
-        if (cmbJenis.getSelectedItem() == null) return;
-        
-        String selected = cmbJenis.getSelectedItem().toString();
-        int jenisId = Integer.parseInt(selected.split(" - ")[0]);
-        
-        try {
-            Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM merk_obat WHERE jenis_id = ?";
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setInt(1, jenisId);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                cmbMerk.addItem(rs.getInt("merk_id") + " - " + rs.getString("nama_merk"));
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                if (selectedKategoriId != kategoriId) {
+                    btn.setBackground(Color.WHITE);
+                }
             }
-            rs.close();
-            ps.close();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-    
-    private void loadBentuk() {
-        cmbBentuk.removeAllItems();
-        cmbUkuran.removeAllItems();
+        });
         
-        if (cmbMerk.getSelectedItem() == null) return;
-        
-        String selected = cmbMerk.getSelectedItem().toString();
-        int merkId = Integer.parseInt(selected.split(" - ")[0]);
-        
-        try {
-            Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM bentuk_obat WHERE merk_id = ?";
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setInt(1, merkId);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                cmbBentuk.addItem(rs.getInt("bentuk_id") + " - " + rs.getString("nama_bentuk"));
+        btn.addActionListener(e -> {
+            selectedKategoriId = kategoriId;
+            for (Component comp : panelKategori.getComponents()) {
+                if (comp instanceof JButton) {
+                    JButton b = (JButton) comp;
+                    b.setBackground(Color.WHITE);
+                    b.setForeground(new Color(52, 58, 64));
+                    b.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(new Color(222, 226, 230), 1),
+                        new EmptyBorder(8, 16, 8, 16)
+                    ));
+                }
             }
-            rs.close();
-            ps.close();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
+            btn.setBackground(new Color(26, 188, 156));
+            btn.setForeground(Color.WHITE);
+            btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(26, 188, 156), 1),
+                new EmptyBorder(8, 16, 8, 16)
+            ));
+            
+            loadProduk(kategoriId);
+        });
+        
+        return btn;
     }
     
-    private void loadUkuran() {
-        cmbUkuran.removeAllItems();
-        
-        if (cmbBentuk.getSelectedItem() == null) return;
-        
-        String selected = cmbBentuk.getSelectedItem().toString();
-        int bentukId = Integer.parseInt(selected.split(" - ")[0]);
+    private void loadProduk(int kategoriId) {
+        panelProduk.removeAll();
         
         try {
             Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM obat WHERE bentuk_id = ? AND stok > 0";
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setInt(1, bentukId);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                cmbUkuran.addItem(rs.getInt("obat_id") + " - " + rs.getString("ukuran") + 
-                    " (Stok: " + rs.getInt("stok") + ")");
+            String sql;
+            PreparedStatement ps;
+            
+            if (kategoriId == 0) {
+                sql = "SELECT DISTINCT o.obat_id, v.nama_lengkap, o.harga_jual, o.stok, o.kode_obat " +
+                      "FROM obat o " +
+                      "JOIN view_obat_lengkap v ON o.obat_id = v.obat_id " +
+                      "WHERE o.stok > 0 ORDER BY v.nama_lengkap LIMIT 100";
+                ps = conn.prepareStatement(sql);
+            } else {
+                sql = "SELECT DISTINCT o.obat_id, v.nama_lengkap, o.harga_jual, o.stok, o.kode_obat " +
+                      "FROM obat o " +
+                      "JOIN bentuk_obat bo ON o.bentuk_id = bo.bentuk_id " +
+                      "JOIN merk_obat mo ON bo.merk_id = mo.merk_id " +
+                      "JOIN jenis_obat jo ON mo.jenis_id = jo.jenis_id " +
+                      "JOIN view_obat_lengkap v ON o.obat_id = v.obat_id " +
+                      "WHERE jo.kategori_id = ? AND o.stok > 0 ORDER BY v.nama_lengkap";
+                ps = conn.prepareStatement(sql);
+                ps.setInt(1, kategoriId);
             }
-            rs.close();
-            ps.close();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-    
-    private void loadDetailObat() {
-        if (cmbUkuran.getSelectedItem() == null) return;
-        
-        String selected = cmbUkuran.getSelectedItem().toString();
-        int obatId = Integer.parseInt(selected.split(" - ")[0]);
-        
-        try {
-            Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM view_obat_lengkap WHERE obat_id = ?";
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setInt(1, obatId);
+            
             ResultSet rs = ps.executeQuery();
             
-            if (rs.next()) {
-                txtNamaObat.setText(rs.getString("nama_lengkap"));
-                txtHarga.setText(String.valueOf(rs.getDouble("harga_jual")));
-                txtKodeObat.setText(rs.getString("kode_obat"));
+            while (rs.next()) {
+                int obatId = rs.getInt("obat_id");
+                String nama = rs.getString("nama_lengkap");
+                double harga = rs.getDouble("harga_jual");
+                int stok = rs.getInt("stok");
+                String kode = rs.getString("kode_obat");
+                
+                panelProduk.add(createProdukCard(obatId, nama, harga, stok, kode));
             }
             
             rs.close();
@@ -477,190 +549,190 @@ public class FormTransaksi extends JFrame {
         } catch (SQLException e) {
             e.printStackTrace();
         }
+        
+        panelProduk.revalidate();
+        panelProduk.repaint();
     }
     
-    private void cariObatByKode() {
-        String kode = txtKodeObat.getText().trim();
-        if (kode.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Masukkan kode obat!");
+    private JPanel createProdukCard(int obatId, String nama, double harga, int stok, String kode) {
+        JPanel card = new JPanel();
+        card.setLayout(new BorderLayout(0, 8));
+        card.setBackground(new Color(248, 249, 250));
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(222, 226, 230), 1),
+            new EmptyBorder(12, 12, 12, 12)
+        ));
+        // FIXED SIZE - ukuran lebih besar untuk 3 kolom
+        card.setPreferredSize(new Dimension(200, 145));
+        card.setMinimumSize(new Dimension(200, 145));
+        card.setMaximumSize(new Dimension(200, 145));
+        card.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        
+        // Icon/Badge Panel
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(new Color(248, 249, 250));
+        headerPanel.setPreferredSize(new Dimension(176, 24));
+        headerPanel.setMaximumSize(new Dimension(176, 24));
+        
+        JLabel iconLabel = new JLabel("💊");
+        iconLabel.setFont(new Font("Segoe UI", Font.PLAIN, 20));
+        
+        // Badge stok
+        JLabel badgeStok = new JLabel(String.valueOf(stok));
+        badgeStok.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        badgeStok.setForeground(Color.WHITE);
+        badgeStok.setOpaque(true);
+        badgeStok.setBackground(stok > 10 ? new Color(40, 167, 69) : new Color(255, 193, 7));
+        badgeStok.setHorizontalAlignment(SwingConstants.CENTER);
+        badgeStok.setBorder(new EmptyBorder(3, 8, 3, 8));
+        
+        headerPanel.add(iconLabel, BorderLayout.WEST);
+        headerPanel.add(badgeStok, BorderLayout.EAST);
+        
+        // Nama - menggunakan JTextArea dengan ukuran tetap
+        JTextArea txtNama = new JTextArea(nama);
+        txtNama.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        txtNama.setForeground(new Color(33, 37, 41));
+        txtNama.setBackground(new Color(248, 249, 250));
+        txtNama.setLineWrap(true);
+        txtNama.setWrapStyleWord(true);
+        txtNama.setEditable(false);
+        txtNama.setFocusable(false);
+        txtNama.setBorder(null);
+        txtNama.setRows(3);
+        txtNama.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        // FIXED SIZE untuk text area
+        txtNama.setPreferredSize(new Dimension(176, 58));
+        txtNama.setMaximumSize(new Dimension(176, 58));
+        
+        // Harga dengan fixed size
+        JLabel lblHarga = new JLabel(String.format("Rp %,.0f", harga));
+        lblHarga.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblHarga.setForeground(new Color(26, 188, 156));
+        lblHarga.setPreferredSize(new Dimension(176, 22));
+        
+        // Container
+        JPanel contentPanel = new JPanel();
+        contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+        contentPanel.setBackground(new Color(248, 249, 250));
+        contentPanel.add(headerPanel);
+        contentPanel.add(Box.createRigidArea(new Dimension(0, 5)));
+        contentPanel.add(txtNama);
+        
+        card.add(contentPanel, BorderLayout.CENTER);
+        card.add(lblHarga, BorderLayout.SOUTH);
+        
+        // Hover effect - apply ke semua komponen
+        java.awt.event.MouseAdapter hoverListener = new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tambahKeKeranjang(obatId, nama, harga, stok);
+            }
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                card.setBackground(Color.WHITE);
+                headerPanel.setBackground(Color.WHITE);
+                contentPanel.setBackground(Color.WHITE);
+                txtNama.setBackground(Color.WHITE);
+                card.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(26, 188, 156), 2),
+                    new EmptyBorder(11, 11, 11, 11)
+                ));
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                card.setBackground(new Color(248, 249, 250));
+                headerPanel.setBackground(new Color(248, 249, 250));
+                contentPanel.setBackground(new Color(248, 249, 250));
+                txtNama.setBackground(new Color(248, 249, 250));
+                card.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(222, 226, 230), 1),
+                    new EmptyBorder(12, 12, 12, 12)
+                ));
+            }
+        };
+        
+        card.addMouseListener(hoverListener);
+        txtNama.addMouseListener(hoverListener);
+        
+        return card;
+    }
+    
+    private void searchProduk() {
+        String keyword = txtSearch.getText().trim().toLowerCase();
+        if (keyword.isEmpty()) {
+            loadProduk(selectedKategoriId);
             return;
         }
         
+        panelProduk.removeAll();
+        
         try {
             Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT * FROM view_obat_lengkap WHERE kode_obat = ? AND stok > 0";
+            String sql = "SELECT DISTINCT o.obat_id, v.nama_lengkap, o.harga_jual, o.stok, o.kode_obat " +
+                        "FROM obat o " +
+                        "JOIN view_obat_lengkap v ON o.obat_id = v.obat_id " +
+                        "WHERE (LOWER(v.nama_lengkap) LIKE ? OR LOWER(o.kode_obat) LIKE ?) " +
+                        "AND o.stok > 0 ORDER BY v.nama_lengkap LIMIT 100";
             PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setString(1, kode);
+            ps.setString(1, "%" + keyword + "%");
+            ps.setString(2, "%" + keyword + "%");
+            
             ResultSet rs = ps.executeQuery();
             
-            if (rs.next()) {
-                txtNamaObat.setText(rs.getString("nama_lengkap"));
-                txtHarga.setText(String.valueOf(rs.getDouble("harga_jual")));
-                txtJumlah.requestFocus();
-            } else {
-                JOptionPane.showMessageDialog(this, "Obat tidak ditemukan atau stok habis!");
-                txtKodeObat.setText("");
-                txtNamaObat.setText("");
-                txtHarga.setText("");
-            }
-            
-            rs.close();
-            ps.close();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-    
-    private void tambahKeKeranjang() {
-        try {
-            String kode = txtKodeObat.getText().trim();
-            String namaObat = txtNamaObat.getText().trim();
-            String hargaStr = txtHarga.getText().trim();
-            String jumlahStr = txtJumlah.getText().trim();
-            
-            if (kode.isEmpty() || namaObat.isEmpty() || hargaStr.isEmpty() || jumlahStr.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Lengkapi data obat dan jumlah!");
-                return;
-            }
-            
-            double harga = Double.parseDouble(hargaStr);
-            int jumlah = Integer.parseInt(jumlahStr);
-            
-            if (jumlah <= 0) {
-                JOptionPane.showMessageDialog(this, "Jumlah harus lebih dari 0!");
-                return;
-            }
-            
-            // Cek stok
-            Connection conn = DatabaseConnection.getConnection();
-            String sql = "SELECT obat_id, stok FROM obat WHERE kode_obat = ?";
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ps.setString(1, kode);
-            ResultSet rs = ps.executeQuery();
-            
-            if (rs.next()) {
+            while (rs.next()) {
                 int obatId = rs.getInt("obat_id");
+                String nama = rs.getString("nama_lengkap");
+                double harga = rs.getDouble("harga_jual");
                 int stok = rs.getInt("stok");
+                String kode = rs.getString("kode_obat");
                 
-                if (jumlah > stok) {
-                    JOptionPane.showMessageDialog(this, "Stok tidak mencukupi! Stok tersedia: " + stok);
-                    return;
-                }
-                
-                double subtotal = harga * jumlah;
-                Object[] row = {obatId, namaObat, String.format("Rp %,.0f", harga), jumlah, 
-                    String.format("Rp %,.0f", subtotal)};
-                tableModel.addRow(row);
-                
-                // Clear form
-                txtKodeObat.setText("");
-                txtNamaObat.setText("");
-                txtHarga.setText("");
-                txtJumlah.setText("");
-                cmbUkuran.setSelectedIndex(-1);
-                
-                hitungSubtotal();
+                panelProduk.add(createProdukCard(obatId, nama, harga, stok, kode));
             }
             
             rs.close();
             ps.close();
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Format angka tidak valid!");
         } catch (SQLException e) {
             e.printStackTrace();
         }
+        
+        panelProduk.revalidate();
+        panelProduk.repaint();
     }
     
-    private void showSuccessDialog(int transaksiId, double total, double bayar, double kembalian, String nomorTransaksiLama, String customer) {
-        // Buat dialog custom
-        JDialog successDialog = new JDialog(this, "Transaksi Berhasil", true);
-        successDialog.setLayout(new BorderLayout());
-        successDialog.setSize(400, 350);
-        successDialog.setLocationRelativeTo(this);
-
-        // Panel konten
-        JPanel contentPanel = new JPanel();
-        contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
-        contentPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-
-        // Icon sukses
-        JLabel iconLabel = new JLabel("✓", SwingConstants.CENTER);
-        iconLabel.setFont(new Font("Arial", Font.BOLD, 48));
-        iconLabel.setForeground(new Color(46, 204, 113));
-        iconLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        // Pesan sukses
-        JLabel messageLabel = new JLabel("TRANSAKSI BERHASIL");
-        messageLabel.setFont(new Font("Arial", Font.BOLD, 18));
-        messageLabel.setForeground(new Color(46, 204, 113));
-        messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        // Detail transaksi
-        JPanel detailPanel = new JPanel(new GridLayout(4, 1, 5, 5));
-        detailPanel.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
-
-        JLabel noLabel = new JLabel("No. Transaksi: " + nomorTransaksiLama);
-        JLabel totalLabel = new JLabel("Total: Rp " + String.format("%,.0f", total));
-        JLabel bayarLabel = new JLabel("Bayar: Rp " + String.format("%,.0f", bayar));
-        JLabel kembalianLabel = new JLabel("Kembalian: Rp " + String.format("%,.0f", kembalian));
-
-        noLabel.setFont(new Font("Arial", Font.PLAIN, 12));
-        totalLabel.setFont(new Font("Arial", Font.PLAIN, 12));
-        bayarLabel.setFont(new Font("Arial", Font.PLAIN, 12));
-        kembalianLabel.setFont(new Font("Arial", Font.PLAIN, 12));
-
-        detailPanel.add(noLabel);
-        detailPanel.add(totalLabel);
-        detailPanel.add(bayarLabel);
-        detailPanel.add(kembalianLabel);
-
-        // Tombol
-        JPanel buttonPanel = new JPanel(new FlowLayout());
-
-        JButton btnPrint = new JButton("Cetak Struk");
-        btnPrint.setBackground(new Color(52, 152, 219));
-        btnPrint.setForeground(Color.WHITE);
-        btnPrint.addActionListener(e -> {
-            printStruk(transaksiId);
-            successDialog.dispose();
-        });
-
-        JButton btnNewTransaction = new JButton("Transaksi Baru");
-        btnNewTransaction.setBackground(new Color(46, 204, 113));
-        btnNewTransaction.setForeground(Color.WHITE);
-        btnNewTransaction.addActionListener(e -> {
-            successDialog.dispose();
-            // Form sudah direset, jadi siap untuk transaksi baru
-        });
-
-        JButton btnClose = new JButton("Tutup");
-        btnClose.setBackground(new Color(231, 76, 60));
-        btnClose.setForeground(Color.WHITE);
-        btnClose.addActionListener(e -> {
-            successDialog.dispose();
-        });
-
-        buttonPanel.add(btnPrint);
-        buttonPanel.add(btnNewTransaction);
-        buttonPanel.add(btnClose);
-
-        // Tambahkan semua komponen
-        contentPanel.add(iconLabel);
-        contentPanel.add(Box.createRigidArea(new Dimension(0, 10)));
-        contentPanel.add(messageLabel);
-        contentPanel.add(Box.createRigidArea(new Dimension(0, 15)));
-        contentPanel.add(detailPanel);
-        contentPanel.add(Box.createRigidArea(new Dimension(0, 15)));
-        contentPanel.add(buttonPanel);
-
-        successDialog.add(contentPanel, BorderLayout.CENTER);
-        successDialog.setVisible(true);
+    private void tambahKeKeranjang(int obatId, String namaObat, double harga, int stokTersedia) {
+        for (int i = 0; i < tableModel.getRowCount(); i++) {
+            int id = (int) tableModel.getValueAt(i, 4);
+            if (id == obatId) {
+                int jumlahSekarang = (int) tableModel.getValueAt(i, 2);
+                if (jumlahSekarang < stokTersedia) {
+                    int jumlahBaru = jumlahSekarang + 1;
+                    double subtotal = harga * jumlahBaru;
+                    tableModel.setValueAt(jumlahBaru, i, 2);
+                    tableModel.setValueAt(String.format("Rp %,.0f", subtotal), i, 3);
+                    hitungSubtotal();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Stok tidak mencukupi!", 
+                        "Peringatan", JOptionPane.WARNING_MESSAGE);
+                }
+                return;
+            }
+        }
+        
+        double subtotal = harga;
+        Object[] row = {
+            namaObat,
+            String.format("Rp %,.0f", harga),
+            1,
+            String.format("Rp %,.0f", subtotal),
+            obatId
+        };
+        tableModel.addRow(row);
+        hitungSubtotal();
     }
     
     private void hapusDariKeranjang() {
         int selectedRow = tableKeranjang.getSelectedRow();
         if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih item yang akan dihapus!");
+            JOptionPane.showMessageDialog(this, "Pilih item yang akan dihapus!", 
+                "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -671,7 +743,7 @@ public class FormTransaksi extends JFrame {
     private void hitungSubtotal() {
         double total = 0;
         for (int i = 0; i < tableModel.getRowCount(); i++) {
-            String subtotalStr = tableModel.getValueAt(i, 4).toString();
+            String subtotalStr = tableModel.getValueAt(i, 3).toString();
             subtotalStr = subtotalStr.replace("Rp ", "").replace(",", "").replace(".", "");
             total += Double.parseDouble(subtotalStr);
         }
@@ -690,7 +762,7 @@ public class FormTransaksi extends JFrame {
             txtTotal.setText(String.format("Rp %,.0f", total));
             hitungKembalian();
         } catch (NumberFormatException e) {
-            txtTotal.setText("0");
+            txtTotal.setText("Rp 0");
         }
     }
     
@@ -702,14 +774,23 @@ public class FormTransaksi extends JFrame {
             
             double kembalian = bayar - total;
             txtKembalian.setText(String.format("Rp %,.0f", kembalian));
+            
+            if (kembalian < 0) {
+                txtKembalian.setBackground(new Color(248, 215, 218));
+                txtKembalian.setForeground(new Color(220, 53, 69));
+            } else {
+                txtKembalian.setBackground(new Color(212, 237, 218));
+                txtKembalian.setForeground(new Color(40, 167, 69));
+            }
         } catch (NumberFormatException e) {
-            txtKembalian.setText("0");
+            txtKembalian.setText("Rp 0");
         }
     }
     
     private void prosesBayar() {
         if (tableModel.getRowCount() == 0) {
-            JOptionPane.showMessageDialog(this, "Keranjang masih kosong!");
+            JOptionPane.showMessageDialog(this, "Keranjang masih kosong!", 
+                "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -719,7 +800,9 @@ public class FormTransaksi extends JFrame {
             String kembalianStr = txtKembalian.getText().replace("Rp ", "").replace(",", "").replace(".", "");
             
             if (bayarStr.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Masukkan uang bayar!");
+                JOptionPane.showMessageDialog(this, "Masukkan uang bayar!", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+                txtBayar.requestFocus();
                 return;
             }
             
@@ -728,11 +811,11 @@ public class FormTransaksi extends JFrame {
             double kembalian = Double.parseDouble(kembalianStr);
             
             if (bayar < total) {
-                JOptionPane.showMessageDialog(this, "Uang bayar kurang!");
+                JOptionPane.showMessageDialog(this, "Uang bayar kurang dari total!", 
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             
-            // Simpan transaksi
             Connection conn = DatabaseConnection.getConnection();
             conn.setAutoCommit(false);
             
@@ -742,7 +825,6 @@ public class FormTransaksi extends JFrame {
                 double diskon = Double.parseDouble(txtDiskon.getText().isEmpty() ? "0" : txtDiskon.getText());
                 double pajak = Double.parseDouble(txtPajak.getText().isEmpty() ? "0" : txtPajak.getText());
                 
-                // Insert transaksi
                 String sqlTrx = "INSERT INTO transaksi (nomor_transaksi, user_id, total_item, subtotal, " +
                     "diskon, pajak, total_bayar, uang_bayar, kembalian, nama_customer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
                 PreparedStatement psTrx = conn.prepareStatement(sqlTrx, Statement.RETURN_GENERATED_KEYS);
@@ -764,7 +846,6 @@ public class FormTransaksi extends JFrame {
                     transaksiId = rsKey.getInt(1);
                 }
                 
-                // Insert detail dan update stok
                 String sqlDetail = "INSERT INTO detail_transaksi (transaksi_id, obat_id, nama_obat, " +
                     "harga_satuan, jumlah, subtotal) VALUES (?, ?, ?, ?, ?, ?)";
                 PreparedStatement psDetail = conn.prepareStatement(sqlDetail);
@@ -773,11 +854,11 @@ public class FormTransaksi extends JFrame {
                 PreparedStatement psStok = conn.prepareStatement(sqlUpdateStok);
                 
                 for (int i = 0; i < tableModel.getRowCount(); i++) {
-                    int obatId = (int) tableModel.getValueAt(i, 0);
-                    String namaObat = tableModel.getValueAt(i, 1).toString();
-                    String hargaStr = tableModel.getValueAt(i, 2).toString().replace("Rp ", "").replace(",", "").replace(".", "");
-                    int jumlah = (int) tableModel.getValueAt(i, 3);
-                    String subtotalItemStr = tableModel.getValueAt(i, 4).toString().replace("Rp ", "").replace(",", "").replace(".", "");
+                    String namaObat = tableModel.getValueAt(i, 0).toString();
+                    String hargaStr = tableModel.getValueAt(i, 1).toString().replace("Rp ", "").replace(",", "").replace(".", "");
+                    int jumlah = (int) tableModel.getValueAt(i, 2);
+                    String subtotalItemStr = tableModel.getValueAt(i, 3).toString().replace("Rp ", "").replace(",", "").replace(".", "");
+                    int obatId = (int) tableModel.getValueAt(i, 4);
                     
                     double hargaSatuan = Double.parseDouble(hargaStr);
                     double subtotalItem = Double.parseDouble(subtotalItemStr);
@@ -797,19 +878,11 @@ public class FormTransaksi extends JFrame {
                 
                 conn.commit();
                 
-                // SIMPAN DATA SEBELUM RESET (untuk ditampilkan di dialog)
                 String currentNomorTransaksi = nomorTransaksi;
                 String currentCustomer = txtNamaCustomer.getText();
                 
-                // RESET FORM SEKARANG - sebelum menampilkan dialog sukses
                 resetFormSetelahTransaksi();
                 
-                JOptionPane.showMessageDialog(this, "Transaksi berhasil!\nNomor: " + currentNomorTransaksi + 
-                    "\nTotal: Rp " + String.format("%,.0f", total) + 
-                    "\nBayar: Rp " + String.format("%,.0f", bayar) + 
-                    "\nKembalian: Rp " + String.format("%,.0f", kembalian));
-                
-                // Dialog sukses dengan opsi cetak - gunakan data yang disimpan
                 showSuccessDialog(transaksiId, total, bayar, kembalian, currentNomorTransaksi, currentCustomer);
                 
             } catch (SQLException e) {
@@ -820,16 +893,113 @@ public class FormTransaksi extends JFrame {
             }
             
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), 
+                "Error", JOptionPane.ERROR_MESSAGE);
             e.printStackTrace();
         }
+    }
+    
+    private void showSuccessDialog(int transaksiId, double total, double bayar, double kembalian, 
+                                   String nomorTransaksiLama, String customer) {
+        JDialog successDialog = new JDialog(this, "Transaksi Berhasil", true);
+        successDialog.setLayout(new BorderLayout());
+        successDialog.setSize(420, 380);
+        successDialog.setLocationRelativeTo(this);
+
+        JPanel contentPanel = new JPanel();
+        contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+        contentPanel.setBorder(new EmptyBorder(25, 25, 25, 25));
+        contentPanel.setBackground(Color.WHITE);
+
+        JLabel iconLabel = new JLabel("✓", SwingConstants.CENTER);
+        iconLabel.setFont(new Font("Segoe UI", Font.BOLD, 60));
+        iconLabel.setForeground(new Color(40, 167, 69));
+        iconLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel messageLabel = new JLabel("TRANSAKSI BERHASIL");
+        messageLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        messageLabel.setForeground(new Color(40, 167, 69));
+        messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JPanel detailPanel = new JPanel(new GridLayout(4, 1, 0, 8));
+        detailPanel.setBackground(Color.WHITE);
+        detailPanel.setBorder(new EmptyBorder(15, 0, 15, 0));
+
+        JLabel noLabel = new JLabel("No. Transaksi: " + nomorTransaksiLama, SwingConstants.CENTER);
+        JLabel totalLabel = new JLabel("Total: Rp " + String.format("%,.0f", total), SwingConstants.CENTER);
+        JLabel bayarLabel = new JLabel("Bayar: Rp " + String.format("%,.0f", bayar), SwingConstants.CENTER);
+        JLabel kembalianLabel = new JLabel("Kembalian: Rp " + String.format("%,.0f", kembalian), SwingConstants.CENTER);
+
+        noLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        totalLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        bayarLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        kembalianLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        kembalianLabel.setForeground(new Color(40, 167, 69));
+
+        detailPanel.add(noLabel);
+        detailPanel.add(totalLabel);
+        detailPanel.add(bayarLabel);
+        detailPanel.add(kembalianLabel);
+
+        JPanel buttonPanel = new JPanel(new GridLayout(1, 3, 10, 0));
+        buttonPanel.setBackground(Color.WHITE);
+        buttonPanel.setBorder(new EmptyBorder(10, 0, 0, 0));
+
+        JButton btnPrint = new JButton("🖨 Cetak");
+        btnPrint.setBackground(new Color(0, 123, 255));
+        btnPrint.setForeground(Color.WHITE);
+        btnPrint.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnPrint.setFocusPainted(false);
+        btnPrint.setBorderPainted(false);
+        btnPrint.setPreferredSize(new Dimension(0, 40));
+        btnPrint.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnPrint.addActionListener(e -> {
+            printStruk(transaksiId);
+            successDialog.dispose();
+        });
+
+        JButton btnNewTransaction = new JButton("➕ Baru");
+        btnNewTransaction.setBackground(new Color(40, 167, 69));
+        btnNewTransaction.setForeground(Color.WHITE);
+        btnNewTransaction.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnNewTransaction.setFocusPainted(false);
+        btnNewTransaction.setBorderPainted(false);
+        btnNewTransaction.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnNewTransaction.addActionListener(e -> {
+            successDialog.dispose();
+        });
+
+        JButton btnClose = new JButton("✖ Tutup");
+        btnClose.setBackground(new Color(108, 117, 125));
+        btnClose.setForeground(Color.WHITE);
+        btnClose.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnClose.setFocusPainted(false);
+        btnClose.setBorderPainted(false);
+        btnClose.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnClose.addActionListener(e -> {
+            successDialog.dispose();
+        });
+
+        buttonPanel.add(btnPrint);
+        buttonPanel.add(btnNewTransaction);
+        buttonPanel.add(btnClose);
+
+        contentPanel.add(iconLabel);
+        contentPanel.add(Box.createRigidArea(new Dimension(0, 12)));
+        contentPanel.add(messageLabel);
+        contentPanel.add(Box.createRigidArea(new Dimension(0, 18)));
+        contentPanel.add(detailPanel);
+        contentPanel.add(Box.createRigidArea(new Dimension(0, 18)));
+        contentPanel.add(buttonPanel);
+
+        successDialog.add(contentPanel, BorderLayout.CENTER);
+        successDialog.setVisible(true);
     }
     
     private void printStruk(int transaksiId) {
         try {
             StrukPrinter strukPrinter = new StrukPrinter(transaksiId);
             
-            // Tampilkan opsi print atau preview terminal
             Object[] options = {"Print Struk", "Preview di Terminal", "Batal"};
             int choice = JOptionPane.showOptionDialog(
                 this,
@@ -857,64 +1027,43 @@ public class FormTransaksi extends JFrame {
     }
     
     private void batalTransaksi() {
-        int confirm = JOptionPane.showConfirmDialog(this, 
-            "Batalkan transaksi?", "Konfirmasi", JOptionPane.YES_NO_OPTION);
-        if (confirm == JOptionPane.YES_OPTION) {
+        if (tableModel.getRowCount() > 0) {
+            int confirm = JOptionPane.showConfirmDialog(this, 
+                "Batalkan transaksi? Semua item di keranjang akan dihapus.", 
+                "Konfirmasi", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                dispose();
+            }
+        } else {
             dispose();
         }
     }
     
     private void resetFormSetelahTransaksi() {
-        // Clear keranjang
         tableModel.setRowCount(0);
-        
-        // Clear form pembayaran
         txtNamaCustomer.setText("");
-        txtSubtotal.setText("0");
+        txtSubtotal.setText("Rp 0");
         txtDiskon.setText("0");
         txtPajak.setText("0");
-        txtTotal.setText("0");
+        txtTotal.setText("Rp 0");
         txtBayar.setText("");
-        txtKembalian.setText("0");
+        txtKembalian.setText("Rp 0");
+        txtSearch.setText("");
         
-        // Clear form obat
-        txtKodeObat.setText("");
-        txtNamaObat.setText("");
-        txtHarga.setText("");
-        txtJumlah.setText("");
-        
-        // Reset combobox
-        cmbKategori.setSelectedIndex(-1);
-        cmbJenis.setSelectedIndex(-1);
-        cmbMerk.setSelectedIndex(-1);
-        cmbBentuk.setSelectedIndex(-1);
-        cmbUkuran.setSelectedIndex(-1);
-        
-        // Generate nomor transaksi baru
         generateNomorTransaksi();
+        loadProduk(selectedKategoriId);
         
         // Refresh header
-        refreshHeaderInfo();
-    }
-
-    private void refreshHeaderInfo() {
-        // Refresh info di header (nomor transaksi dan kasir)
         Component[] components = getContentPane().getComponents();
         for (Component comp : components) {
             if (comp instanceof JPanel) {
-                JPanel panel = (JPanel) comp;
-                Component[] subComps = panel.getComponents();
+                Component[] subComps = ((JPanel) comp).getComponents();
                 for (Component subComp : subComps) {
-                    if (subComp instanceof JPanel) {
-                        JPanel headerPanel = (JPanel) subComp;
-                        Component[] headerComps = headerPanel.getComponents();
-                        for (Component headerComp : headerComps) {
-                            if (headerComp instanceof JLabel) {
-                                JLabel label = (JLabel) headerComp;
-                                if (label.getText().contains("No:")) {
-                                    label.setText("No: " + nomorTransaksi + " | Kasir: " + SessionManager.getCurrentNamaLengkap());
-                                }
-                            }
+                    if (subComp instanceof JLabel) {
+                        JLabel label = (JLabel) subComp;
+                        if (label.getText().contains("TRX")) {
+                            label.setText(nomorTransaksi + " • " + SessionManager.getCurrentNamaLengkap());
+                            break;
                         }
                     }
                 }

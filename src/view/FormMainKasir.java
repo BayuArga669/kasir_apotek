@@ -10,6 +10,7 @@ public class FormMainKasir extends JFrame {
     private JButton btnBukaKasir;
     private JButton btnTransaksi;
     private JButton btnTutupKasir;
+    private JButton btnMasterObat;
     private JButton btnLaporan;
     private JButton btnLogout;
     private JLabel lblUser;
@@ -25,7 +26,7 @@ public class FormMainKasir extends JFrame {
     private void initComponents() {
         setTitle("Dashboard Kasir - Apotek Sehat");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(900, 650);
+        setSize(950, 700);
         setResizable(false);
         
         // Panel utama
@@ -34,15 +35,15 @@ public class FormMainKasir extends JFrame {
         
         // Header Panel
         JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(new Color(52, 152, 219));
+        headerPanel.setBackground(new Color(26, 188, 156));
         headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
         
-        JLabel lblTitle = new JLabel("DASHBOARD KASIR");
-        lblTitle.setFont(new Font("Arial", Font.BOLD, 24));
+        JLabel lblTitle = new JLabel("⚕ DASHBOARD KASIR");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 24));
         lblTitle.setForeground(Color.WHITE);
         
         lblUser = new JLabel("User: " + SessionManager.getCurrentNamaLengkap());
-        lblUser.setFont(new Font("Arial", Font.PLAIN, 14));
+        lblUser.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         lblUser.setForeground(Color.WHITE);
         
         headerPanel.add(lblTitle, BorderLayout.WEST);
@@ -54,57 +55,62 @@ public class FormMainKasir extends JFrame {
         statusPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
         
         lblStatusSession = new JLabel("Session: Belum Dibuka");
-        lblStatusSession.setFont(new Font("Arial", Font.BOLD, 14));
+        lblStatusSession.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblStatusSession.setForeground(Color.RED);
         statusPanel.add(lblStatusSession);
         
         // Content Panel
         JPanel contentPanel = new JPanel(new GridBagLayout());
         contentPanel.setBackground(new Color(236, 240, 241));
-        contentPanel.setBorder(BorderFactory.createEmptyBorder(30, 50, 30, 50));
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
         
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.BOTH;
-        gbc.insets = new Insets(15, 15, 15, 15);
+        gbc.insets = new Insets(12, 12, 12, 12);
         gbc.weightx = 1;
         gbc.weighty = 1;
         
         // Baris 1
-        btnBukaKasir = createMenuButton("BUKA KASIR", "Mulai Session Kasir", 
+        btnBukaKasir = createMenuButton("🔓 BUKA KASIR", "Mulai Session Kasir", 
             new Color(46, 204, 113));
         gbc.gridx = 0;
         gbc.gridy = 0;
         contentPanel.add(btnBukaKasir, gbc);
         
-        btnTransaksi = createMenuButton("TRANSAKSI", "Input Transaksi Penjualan", 
+        btnTransaksi = createMenuButton("💳 TRANSAKSI", "Input Transaksi Penjualan", 
             new Color(52, 152, 219));
         gbc.gridx = 1;
         contentPanel.add(btnTransaksi, gbc);
         
         // Baris 2
-        btnTutupKasir = createMenuButton("TUTUP KASIR", "Akhiri Session & Hitung Kas", 
+        btnTutupKasir = createMenuButton("🔒 TUTUP KASIR", "Akhiri Session & Hitung Kas", 
             new Color(231, 76, 60));
         gbc.gridx = 0;
         gbc.gridy = 1;
         contentPanel.add(btnTutupKasir, gbc);
         
-        btnLaporan = createMenuButton("RIWAYAT SESSION", "Lihat Riwayat Session Kasir", 
-            new Color(241, 196, 15));
+        btnMasterObat = createMenuButton("📦 MASTER OBAT", "Lihat Daftar Semua Obat", 
+            new Color(155, 89, 182));
         gbc.gridx = 1;
-        contentPanel.add(btnLaporan, gbc);
+        contentPanel.add(btnMasterObat, gbc);
         
         // Baris 3
-        btnLogout = createMenuButton("LOGOUT", "Keluar dari Aplikasi", 
-            new Color(149, 165, 166));
+        btnLaporan = createMenuButton("📊 RIWAYAT SESSION", "Lihat Riwayat Session Kasir", 
+            new Color(241, 196, 15));
         gbc.gridx = 0;
         gbc.gridy = 2;
-        gbc.gridwidth = 2;
+        contentPanel.add(btnLaporan, gbc);
+        
+        btnLogout = createMenuButton("🚪 LOGOUT", "Keluar dari Aplikasi", 
+            new Color(149, 165, 166));
+        gbc.gridx = 1;
         contentPanel.add(btnLogout, gbc);
         
         // Event handlers
         btnBukaKasir.addActionListener(e -> bukaKasir());
         btnTransaksi.addActionListener(e -> bukaTransaksi());
         btnTutupKasir.addActionListener(e -> tutupKasir());
+        btnMasterObat.addActionListener(e -> bukaMasterObat());
         btnLaporan.addActionListener(e -> {
             new FormLaporan().setVisible(true);
         });
@@ -126,8 +132,12 @@ public class FormMainKasir extends JFrame {
         button.setBackground(color);
         button.setForeground(Color.WHITE);
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createLineBorder(color.darker(), 2));
+        button.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(color.darker(), 2),
+            BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setOpaque(true);
         
         JPanel textPanel = new JPanel();
         textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
@@ -135,13 +145,13 @@ public class FormMainKasir extends JFrame {
         textPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Arial", Font.BOLD, 16));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 17));
         lblTitle.setForeground(Color.WHITE);
         lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
         
         JLabel lblSubtitle = new JLabel(subtitle);
-        lblSubtitle.setFont(new Font("Arial", Font.PLAIN, 11));
-        lblSubtitle.setForeground(Color.WHITE);
+        lblSubtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblSubtitle.setForeground(new Color(255, 255, 255, 220));
         lblSubtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
         
         textPanel.add(lblTitle);
@@ -180,7 +190,7 @@ public class FormMainKasir extends JFrame {
                 SessionManager.setCurrentSessionId(sessionId);
                 
                 lblStatusSession.setText(String.format(
-                    "Session AKTIF | Modal: Rp %,.0f | Dibuka: %s",
+                    "✅ Session AKTIF | Modal: Rp %,.0f | Dibuka: %s",
                     modalAwal,
                     new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(waktBuka)
                 ));
@@ -190,7 +200,7 @@ public class FormMainKasir extends JFrame {
                 btnTransaksi.setEnabled(true);
                 btnTutupKasir.setEnabled(true);
             } else {
-                lblStatusSession.setText("Session: Belum Dibuka - Silakan Buka Kasir Terlebih Dahulu");
+                lblStatusSession.setText("❌ Session: Belum Dibuka - Silakan Buka Kasir Terlebih Dahulu");
                 lblStatusSession.setForeground(Color.RED);
                 
                 btnBukaKasir.setEnabled(true);
@@ -209,8 +219,6 @@ public class FormMainKasir extends JFrame {
     private void bukaKasir() {
         FormOpeningSession formOpening = new FormOpeningSession(this);
         formOpening.setVisible(true);
-        
-        // Refresh status setelah dialog ditutup
         checkActiveSession();
     }
     
@@ -237,13 +245,14 @@ public class FormMainKasir extends JFrame {
         
         FormClosingSession formClosing = new FormClosingSession(this);
         formClosing.setVisible(true);
-        
-        // Refresh status setelah dialog ditutup
         checkActiveSession();
     }
     
+    private void bukaMasterObat() {
+        new FormMasterObatKasir().setVisible(true);
+    }
+    
     private void logout() {
-        // Cek apakah masih ada session aktif
         if (SessionManager.hasActiveSession()) {
             JOptionPane.showMessageDialog(this, 
                 "Anda masih memiliki session kasir yang aktif!\n" +
