@@ -14,17 +14,19 @@ import javax.swing.border.EmptyBorder;
 public class FormTransaksi extends JFrame {
     
     private JPanel panelKategori, panelProduk;
-    private JTextField txtSearch, txtNamaCustomer;
-    private JTextField txtSubtotal, txtDiskon, txtPajak, txtTotal, txtBayar, txtKembalian;
+    private JTextField txtSearch;
+    private JTextField txtKodeTransaksi, txtSubtotal, txtDiskon, txtPajak, txtTotal, txtBayar, txtKembalian;
+    private JComboBox<String> cmbMetodePembayaran;
     private JButton btnBayar, btnBatal;
     private JTable tableKeranjang;
     private DefaultTableModel tableModel;
     private String nomorTransaksi;
     private int selectedKategoriId = 0;
+    private JLabel lblHeaderInfo;
     
     public FormTransaksi() {
-        initComponents();
         generateNomorTransaksi();
+        initComponents();
         loadKategori();
         setLocationRelativeTo(null);
     }
@@ -44,12 +46,12 @@ public class FormTransaksi extends JFrame {
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblTitle.setForeground(Color.WHITE);
         
-        JLabel lblInfo = new JLabel(nomorTransaksi + " • " + SessionManager.getCurrentNamaLengkap());
-        lblInfo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblInfo.setForeground(new Color(255, 255, 255, 200));
+        lblHeaderInfo = new JLabel(nomorTransaksi + " • " + SessionManager.getCurrentNamaLengkap());
+        lblHeaderInfo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        lblHeaderInfo.setForeground(new Color(255, 255, 255, 200));
         
         headerPanel.add(lblTitle, BorderLayout.WEST);
-        headerPanel.add(lblInfo, BorderLayout.EAST);
+        headerPanel.add(lblHeaderInfo, BorderLayout.EAST);
         
         // MAIN CONTENT
         JPanel mainPanel = new JPanel(new GridLayout(1, 2, 12, 0));
@@ -119,7 +121,7 @@ public class FormTransaksi extends JFrame {
         produkContainer.setBackground(Color.WHITE);
         
         panelProduk = new JPanel();
-        panelProduk.setLayout(new GridLayout(0, 3, 10, 10)); // 3 kolom per baris
+        panelProduk.setLayout(new GridLayout(0, 3, 10, 10));
         panelProduk.setBackground(Color.WHITE);
         panelProduk.setBorder(new EmptyBorder(12, 12, 12, 12));
         
@@ -230,12 +232,17 @@ public class FormTransaksi extends JFrame {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(4, 0, 4, 0);
         
-        // Customer
+        // Kode Transaksi
         gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.35;
-        pembayaranPanel.add(createLabel("Customer"), gbc);
+        pembayaranPanel.add(createLabel("Kode Transaksi"), gbc);
         gbc.gridx = 1; gbc.weightx = 0.65;
-        txtNamaCustomer = createTextField();
-        pembayaranPanel.add(txtNamaCustomer, gbc);
+        txtKodeTransaksi = createTextField();
+        txtKodeTransaksi.setEditable(false);
+        txtKodeTransaksi.setBackground(new Color(255, 243, 205));
+        txtKodeTransaksi.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        txtKodeTransaksi.setForeground(new Color(52, 58, 64));
+        txtKodeTransaksi.setText(nomorTransaksi);
+        pembayaranPanel.add(txtKodeTransaksi, gbc);
         
         // Subtotal
         gbc.gridx = 0; gbc.gridy++; gbc.weightx = 0.35;
@@ -295,6 +302,30 @@ public class FormTransaksi extends JFrame {
         txtTotal.setForeground(new Color(52, 58, 64));
         txtTotal.setText("Rp 0");
         pembayaranPanel.add(txtTotal, gbc);
+        
+        // Metode Pembayaran
+        gbc.gridx = 0; gbc.gridy++;
+        pembayaranPanel.add(createLabel("Metode Pembayaran"), gbc);
+        gbc.gridx = 1;
+        String[] metodePembayaran = {"TUNAI", "DEBIT", "KREDIT", "QRIS", "TRANSFER"};
+        cmbMetodePembayaran = new JComboBox<>(metodePembayaran);
+        cmbMetodePembayaran.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        cmbMetodePembayaran.setPreferredSize(new Dimension(0, 34));
+        cmbMetodePembayaran.setBackground(Color.WHITE);
+        cmbMetodePembayaran.setBorder(BorderFactory.createLineBorder(new Color(206, 212, 218), 1));
+        cmbMetodePembayaran.addActionListener(e -> {
+            String metode = (String) cmbMetodePembayaran.getSelectedItem();
+            if (!"TUNAI".equals(metode)) {
+                txtKembalian.setText("Rp 0");
+                txtBayar.setEnabled(false);
+                txtBayar.setBackground(new Color(248, 249, 250));
+            } else {
+                txtBayar.setEnabled(true);
+                txtBayar.setBackground(Color.WHITE);
+                hitungKembalian();
+            }
+        });
+        pembayaranPanel.add(cmbMetodePembayaran, gbc);
         
         // Bayar
         gbc.gridx = 0; gbc.gridy++;
@@ -419,7 +450,6 @@ public class FormTransaksi extends JFrame {
     private void loadKategori() {
         panelKategori.removeAll();
         
-        // Tombol "Semua"
         JButton btnSemua = createKategoriButton("SEMUA", 0);
         btnSemua.setBackground(new Color(26, 188, 156));
         btnSemua.setForeground(Color.WHITE);
@@ -562,13 +592,11 @@ public class FormTransaksi extends JFrame {
             BorderFactory.createLineBorder(new Color(222, 226, 230), 1),
             new EmptyBorder(12, 12, 12, 12)
         ));
-        // FIXED SIZE - ukuran lebih besar untuk 3 kolom
         card.setPreferredSize(new Dimension(200, 145));
         card.setMinimumSize(new Dimension(200, 145));
         card.setMaximumSize(new Dimension(200, 145));
         card.setCursor(new Cursor(Cursor.HAND_CURSOR));
         
-        // Icon/Badge Panel
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setBackground(new Color(248, 249, 250));
         headerPanel.setPreferredSize(new Dimension(176, 24));
@@ -577,7 +605,6 @@ public class FormTransaksi extends JFrame {
         JLabel iconLabel = new JLabel("💊");
         iconLabel.setFont(new Font("Segoe UI", Font.PLAIN, 20));
         
-        // Badge stok
         JLabel badgeStok = new JLabel(String.valueOf(stok));
         badgeStok.setFont(new Font("Segoe UI", Font.BOLD, 10));
         badgeStok.setForeground(Color.WHITE);
@@ -589,7 +616,6 @@ public class FormTransaksi extends JFrame {
         headerPanel.add(iconLabel, BorderLayout.WEST);
         headerPanel.add(badgeStok, BorderLayout.EAST);
         
-        // Nama - menggunakan JTextArea dengan ukuran tetap
         JTextArea txtNama = new JTextArea(nama);
         txtNama.setFont(new Font("Segoe UI", Font.BOLD, 11));
         txtNama.setForeground(new Color(33, 37, 41));
@@ -601,17 +627,14 @@ public class FormTransaksi extends JFrame {
         txtNama.setBorder(null);
         txtNama.setRows(3);
         txtNama.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        // FIXED SIZE untuk text area
         txtNama.setPreferredSize(new Dimension(176, 58));
         txtNama.setMaximumSize(new Dimension(176, 58));
         
-        // Harga dengan fixed size
         JLabel lblHarga = new JLabel(String.format("Rp %,.0f", harga));
         lblHarga.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblHarga.setForeground(new Color(26, 188, 156));
         lblHarga.setPreferredSize(new Dimension(176, 22));
         
-        // Container
         JPanel contentPanel = new JPanel();
         contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
         contentPanel.setBackground(new Color(248, 249, 250));
@@ -622,7 +645,6 @@ public class FormTransaksi extends JFrame {
         card.add(contentPanel, BorderLayout.CENTER);
         card.add(lblHarga, BorderLayout.SOUTH);
         
-        // Hover effect - apply ke semua komponen
         java.awt.event.MouseAdapter hoverListener = new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tambahKeKeranjang(obatId, nama, harga, stok);
@@ -768,6 +790,16 @@ public class FormTransaksi extends JFrame {
     
     private void hitungKembalian() {
         try {
+            String metode = (String) cmbMetodePembayaran.getSelectedItem();
+            
+            // Jika bukan TUNAI, kembalian = 0
+            if (!"TUNAI".equals(metode)) {
+                txtKembalian.setText("Rp 0");
+                txtKembalian.setBackground(new Color(212, 237, 218));
+                txtKembalian.setForeground(new Color(40, 167, 69));
+                return;
+            }
+            
             String totalStr = txtTotal.getText().replace("Rp ", "").replace(",", "").replace(".", "");
             double total = Double.parseDouble(totalStr);
             double bayar = Double.parseDouble(txtBayar.getText().isEmpty() ? "0" : txtBayar.getText());
@@ -798,22 +830,32 @@ public class FormTransaksi extends JFrame {
             String totalStr = txtTotal.getText().replace("Rp ", "").replace(",", "").replace(".", "");
             String bayarStr = txtBayar.getText();
             String kembalianStr = txtKembalian.getText().replace("Rp ", "").replace(",", "").replace(".", "");
-            
-            if (bayarStr.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Masukkan uang bayar!", 
-                    "Peringatan", JOptionPane.WARNING_MESSAGE);
-                txtBayar.requestFocus();
-                return;
-            }
+            String metodePembayaran = (String) cmbMetodePembayaran.getSelectedItem();
             
             double total = Double.parseDouble(totalStr);
-            double bayar = Double.parseDouble(bayarStr);
-            double kembalian = Double.parseDouble(kembalianStr);
+            double bayar;
+            double kembalian;
             
-            if (bayar < total) {
-                JOptionPane.showMessageDialog(this, "Uang bayar kurang dari total!", 
-                    "Peringatan", JOptionPane.WARNING_MESSAGE);
-                return;
+            // Validasi berbeda untuk metode pembayaran
+            if ("TUNAI".equals(metodePembayaran)) {
+                if (bayarStr.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Masukkan uang bayar!", 
+                        "Peringatan", JOptionPane.WARNING_MESSAGE);
+                    txtBayar.requestFocus();
+                    return;
+                }
+                bayar = Double.parseDouble(bayarStr);
+                kembalian = Double.parseDouble(kembalianStr);
+                
+                if (bayar < total) {
+                    JOptionPane.showMessageDialog(this, "Uang bayar kurang dari total!", 
+                        "Peringatan", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+            } else {
+                // Untuk non-tunai, bayar = total, kembalian = 0
+                bayar = total;
+                kembalian = 0;
             }
             
             Connection conn = DatabaseConnection.getConnection();
@@ -826,7 +868,7 @@ public class FormTransaksi extends JFrame {
                 double pajak = Double.parseDouble(txtPajak.getText().isEmpty() ? "0" : txtPajak.getText());
                 
                 String sqlTrx = "INSERT INTO transaksi (nomor_transaksi, user_id, total_item, subtotal, " +
-                    "diskon, pajak, total_bayar, uang_bayar, kembalian, nama_customer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    "diskon, pajak, total_bayar, uang_bayar, kembalian, metode_pembayaran) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
                 PreparedStatement psTrx = conn.prepareStatement(sqlTrx, Statement.RETURN_GENERATED_KEYS);
                 psTrx.setString(1, nomorTransaksi);
                 psTrx.setInt(2, SessionManager.getCurrentUserId());
@@ -837,7 +879,7 @@ public class FormTransaksi extends JFrame {
                 psTrx.setDouble(7, total);
                 psTrx.setDouble(8, bayar);
                 psTrx.setDouble(9, kembalian);
-                psTrx.setString(10, txtNamaCustomer.getText().trim());
+                psTrx.setString(10, metodePembayaran);
                 psTrx.executeUpdate();
                 
                 ResultSet rsKey = psTrx.getGeneratedKeys();
@@ -879,11 +921,10 @@ public class FormTransaksi extends JFrame {
                 conn.commit();
                 
                 String currentNomorTransaksi = nomorTransaksi;
-                String currentCustomer = txtNamaCustomer.getText();
                 
                 resetFormSetelahTransaksi();
                 
-                showSuccessDialog(transaksiId, total, bayar, kembalian, currentNomorTransaksi, currentCustomer);
+                showSuccessDialog(transaksiId, total, bayar, kembalian, currentNomorTransaksi, metodePembayaran);
                 
             } catch (SQLException e) {
                 conn.rollback();
@@ -900,10 +941,10 @@ public class FormTransaksi extends JFrame {
     }
     
     private void showSuccessDialog(int transaksiId, double total, double bayar, double kembalian, 
-                                   String nomorTransaksiLama, String customer) {
+                                   String nomorTransaksiLama, String metodePembayaran) {
         JDialog successDialog = new JDialog(this, "Transaksi Berhasil", true);
         successDialog.setLayout(new BorderLayout());
-        successDialog.setSize(420, 380);
+        successDialog.setSize(420, 420);
         successDialog.setLocationRelativeTo(this);
 
         JPanel contentPanel = new JPanel();
@@ -921,24 +962,28 @@ public class FormTransaksi extends JFrame {
         messageLabel.setForeground(new Color(40, 167, 69));
         messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JPanel detailPanel = new JPanel(new GridLayout(4, 1, 0, 8));
+        JPanel detailPanel = new JPanel(new GridLayout(5, 1, 0, 8));
         detailPanel.setBackground(Color.WHITE);
         detailPanel.setBorder(new EmptyBorder(15, 0, 15, 0));
 
         JLabel noLabel = new JLabel("No. Transaksi: " + nomorTransaksiLama, SwingConstants.CENTER);
         JLabel totalLabel = new JLabel("Total: Rp " + String.format("%,.0f", total), SwingConstants.CENTER);
         JLabel bayarLabel = new JLabel("Bayar: Rp " + String.format("%,.0f", bayar), SwingConstants.CENTER);
+        JLabel metodeLabel = new JLabel("Metode: " + metodePembayaran, SwingConstants.CENTER);
         JLabel kembalianLabel = new JLabel("Kembalian: Rp " + String.format("%,.0f", kembalian), SwingConstants.CENTER);
 
         noLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         totalLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
         bayarLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        metodeLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        metodeLabel.setForeground(new Color(0, 123, 255));
         kembalianLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
         kembalianLabel.setForeground(new Color(40, 167, 69));
 
         detailPanel.add(noLabel);
         detailPanel.add(totalLabel);
         detailPanel.add(bayarLabel);
+        detailPanel.add(metodeLabel);
         detailPanel.add(kembalianLabel);
 
         JPanel buttonPanel = new JPanel(new GridLayout(1, 3, 10, 0));
@@ -1041,7 +1086,6 @@ public class FormTransaksi extends JFrame {
     
     private void resetFormSetelahTransaksi() {
         tableModel.setRowCount(0);
-        txtNamaCustomer.setText("");
         txtSubtotal.setText("Rp 0");
         txtDiskon.setText("0");
         txtPajak.setText("0");
@@ -1049,25 +1093,15 @@ public class FormTransaksi extends JFrame {
         txtBayar.setText("");
         txtKembalian.setText("Rp 0");
         txtSearch.setText("");
+        cmbMetodePembayaran.setSelectedIndex(0); // Reset ke TUNAI
+        txtBayar.setEnabled(true);
+        txtBayar.setBackground(Color.WHITE);
         
         generateNomorTransaksi();
-        loadProduk(selectedKategoriId);
+        txtKodeTransaksi.setText(nomorTransaksi);
         
-        // Refresh header
-        Component[] components = getContentPane().getComponents();
-        for (Component comp : components) {
-            if (comp instanceof JPanel) {
-                Component[] subComps = ((JPanel) comp).getComponents();
-                for (Component subComp : subComps) {
-                    if (subComp instanceof JLabel) {
-                        JLabel label = (JLabel) subComp;
-                        if (label.getText().contains("TRX")) {
-                            label.setText(nomorTransaksi + " • " + SessionManager.getCurrentNamaLengkap());
-                            break;
-                        }
-                    }
-                }
-            }
-        }
+        lblHeaderInfo.setText(nomorTransaksi + " • " + SessionManager.getCurrentNamaLengkap());
+        
+        loadProduk(selectedKategoriId);
     }
 }

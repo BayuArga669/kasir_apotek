@@ -19,7 +19,7 @@ public class FormDataUser extends JFrame {
     
     private void initComponents() {
         setTitle("Kelola Data User");
-        setSize(900, 600);
+        setSize(1100, 600);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         
         JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
@@ -28,7 +28,7 @@ public class FormDataUser extends JFrame {
         JLabel lblTitle = new JLabel("DATA USER");
         lblTitle.setFont(new Font("Arial", Font.BOLD, 20));
         
-        String[] columns = {"ID", "Username", "Nama Lengkap", "Role", "Status"};
+        String[] columns = {"ID", "Username", "Nama Lengkap", "Alamat", "No Telepon", "Role", "Status"};
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -36,6 +36,14 @@ public class FormDataUser extends JFrame {
             }
         };
         tableUser = new JTable(tableModel);
+        tableUser.getColumnModel().getColumn(0).setPreferredWidth(40);
+        tableUser.getColumnModel().getColumn(1).setPreferredWidth(100);
+        tableUser.getColumnModel().getColumn(2).setPreferredWidth(150);
+        tableUser.getColumnModel().getColumn(3).setPreferredWidth(200);
+        tableUser.getColumnModel().getColumn(4).setPreferredWidth(100);
+        tableUser.getColumnModel().getColumn(5).setPreferredWidth(70);
+        tableUser.getColumnModel().getColumn(6).setPreferredWidth(70);
+        
         JScrollPane scrollPane = new JScrollPane(tableUser);
         
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
@@ -83,6 +91,8 @@ public class FormDataUser extends JFrame {
                     rs.getInt("user_id"),
                     rs.getString("username"),
                     rs.getString("nama_lengkap"),
+                    rs.getString("alamat"),
+                    rs.getString("no_telepon"),
                     rs.getString("role"),
                     rs.getString("status")
                 };
@@ -150,7 +160,7 @@ public class FormDataUser extends JFrame {
 }
 
 class DialogTambahUser extends JDialog {
-    private JTextField txtUsername, txtNamaLengkap;
+    private JTextField txtUsername, txtNamaLengkap, txtAlamat, txtNoTelepon;
     private JPasswordField txtPassword, txtKonfirmPassword;
     private JComboBox<String> cmbRole, cmbStatus;
     private JButton btnSimpan, btnBatal;
@@ -162,7 +172,7 @@ class DialogTambahUser extends JDialog {
     }
     
     private void initComponents() {
-        setSize(400, 400);
+        setSize(450, 500);
         setLayout(new BorderLayout(10, 10));
         
         JPanel formPanel = new JPanel(new GridBagLayout());
@@ -199,6 +209,20 @@ class DialogTambahUser extends JDialog {
         txtNamaLengkap = new JTextField(20);
         gbc.gridx = 1;
         formPanel.add(txtNamaLengkap, gbc);
+        
+        gbc.gridx = 0;
+        gbc.gridy++;
+        formPanel.add(new JLabel("Alamat:"), gbc);
+        txtAlamat = new JTextField(20);
+        gbc.gridx = 1;
+        formPanel.add(txtAlamat, gbc);
+        
+        gbc.gridx = 0;
+        gbc.gridy++;
+        formPanel.add(new JLabel("No Telepon:"), gbc);
+        txtNoTelepon = new JTextField(20);
+        gbc.gridx = 1;
+        formPanel.add(txtNoTelepon, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
@@ -239,11 +263,13 @@ class DialogTambahUser extends JDialog {
         String password = new String(txtPassword.getPassword());
         String konfirmPassword = new String(txtKonfirmPassword.getPassword());
         String namaLengkap = txtNamaLengkap.getText().trim();
+        String alamat = txtAlamat.getText().trim();
+        String noTelepon = txtNoTelepon.getText().trim();
         String role = cmbRole.getSelectedItem().toString();
         String status = cmbStatus.getSelectedItem().toString();
         
         if (username.isEmpty() || password.isEmpty() || namaLengkap.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Semua field harus diisi!");
+            JOptionPane.showMessageDialog(this, "Username, Password, dan Nama Lengkap harus diisi!");
             return;
         }
         
@@ -254,14 +280,16 @@ class DialogTambahUser extends JDialog {
         
         try {
             Connection conn = DatabaseConnection.getConnection();
-            String sql = "INSERT INTO users (username, password, nama_lengkap, role, status) " +
-                        "VALUES (?, MD5(?), ?, ?, ?)";
+            String sql = "INSERT INTO users (username, password, nama_lengkap, alamat, no_telepon, role, status) " +
+                        "VALUES (?, MD5(?), ?, ?, ?, ?, ?)";
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setString(1, username);
             ps.setString(2, password);
             ps.setString(3, namaLengkap);
-            ps.setString(4, role);
-            ps.setString(5, status);
+            ps.setString(4, alamat.isEmpty() ? null : alamat);
+            ps.setString(5, noTelepon.isEmpty() ? null : noTelepon);
+            ps.setString(6, role);
+            ps.setString(7, status);
             
             ps.executeUpdate();
             ps.close();
@@ -281,7 +309,7 @@ class DialogTambahUser extends JDialog {
 
 class DialogEditUser extends JDialog {
     private int userId;
-    private JTextField txtUsername, txtNamaLengkap;
+    private JTextField txtUsername, txtNamaLengkap, txtAlamat, txtNoTelepon;
     private JPasswordField txtPasswordBaru, txtKonfirmPassword;
     private JComboBox<String> cmbRole, cmbStatus;
     private JCheckBox chkGantiPassword;
@@ -296,7 +324,7 @@ class DialogEditUser extends JDialog {
     }
     
     private void initComponents() {
-        setSize(400, 450);
+        setSize(450, 550);
         setLayout(new BorderLayout(10, 10));
         
         JPanel formPanel = new JPanel(new GridBagLayout());
@@ -319,6 +347,20 @@ class DialogEditUser extends JDialog {
         txtNamaLengkap = new JTextField(20);
         gbc.gridx = 1;
         formPanel.add(txtNamaLengkap, gbc);
+        
+        gbc.gridx = 0;
+        gbc.gridy++;
+        formPanel.add(new JLabel("Alamat:"), gbc);
+        txtAlamat = new JTextField(20);
+        gbc.gridx = 1;
+        formPanel.add(txtAlamat, gbc);
+        
+        gbc.gridx = 0;
+        gbc.gridy++;
+        formPanel.add(new JLabel("No Telepon:"), gbc);
+        txtNoTelepon = new JTextField(20);
+        gbc.gridx = 1;
+        formPanel.add(txtNoTelepon, gbc);
         
         gbc.gridx = 0;
         gbc.gridy++;
@@ -395,6 +437,8 @@ class DialogEditUser extends JDialog {
             if (rs.next()) {
                 txtUsername.setText(rs.getString("username"));
                 txtNamaLengkap.setText(rs.getString("nama_lengkap"));
+                txtAlamat.setText(rs.getString("alamat"));
+                txtNoTelepon.setText(rs.getString("no_telepon"));
                 cmbRole.setSelectedItem(rs.getString("role"));
                 cmbStatus.setSelectedItem(rs.getString("status"));
             }
@@ -409,6 +453,8 @@ class DialogEditUser extends JDialog {
     private void simpan() {
         String username = txtUsername.getText().trim();
         String namaLengkap = txtNamaLengkap.getText().trim();
+        String alamat = txtAlamat.getText().trim();
+        String noTelepon = txtNoTelepon.getText().trim();
         String role = cmbRole.getSelectedItem().toString();
         String status = cmbStatus.getSelectedItem().toString();
         
@@ -437,22 +483,27 @@ class DialogEditUser extends JDialog {
                 }
                 
                 sql = "UPDATE users SET username = ?, password = MD5(?), nama_lengkap = ?, " +
-                      "role = ?, status = ? WHERE user_id = ?";
+                      "alamat = ?, no_telepon = ?, role = ?, status = ? WHERE user_id = ?";
                 ps = conn.prepareStatement(sql);
                 ps.setString(1, username);
                 ps.setString(2, password);
                 ps.setString(3, namaLengkap);
-                ps.setString(4, role);
-                ps.setString(5, status);
-                ps.setInt(6, userId);
+                ps.setString(4, alamat.isEmpty() ? null : alamat);
+                ps.setString(5, noTelepon.isEmpty() ? null : noTelepon);
+                ps.setString(6, role);
+                ps.setString(7, status);
+                ps.setInt(8, userId);
             } else {
-                sql = "UPDATE users SET username = ?, nama_lengkap = ?, role = ?, status = ? WHERE user_id = ?";
+                sql = "UPDATE users SET username = ?, nama_lengkap = ?, alamat = ?, " +
+                      "no_telepon = ?, role = ?, status = ? WHERE user_id = ?";
                 ps = conn.prepareStatement(sql);
                 ps.setString(1, username);
                 ps.setString(2, namaLengkap);
-                ps.setString(3, role);
-                ps.setString(4, status);
-                ps.setInt(5, userId);
+                ps.setString(3, alamat.isEmpty() ? null : alamat);
+                ps.setString(4, noTelepon.isEmpty() ? null : noTelepon);
+                ps.setString(5, role);
+                ps.setString(6, status);
+                ps.setInt(7, userId);
             }
             
             ps.executeUpdate();

@@ -3,6 +3,8 @@ package view;
 import util.SessionManager;
 import java.awt.*;
 import javax.swing.*;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 public class FormMainAdmin extends JFrame {
     private JButton btnDataObat;
@@ -14,10 +16,13 @@ public class FormMainAdmin extends JFrame {
     private JButton btnLaporanKeuntungan;
     private JButton btnLogout;
     private JLabel lblUser;
+    private JLabel lblDateTime;
+    private Timer timer;
     
     public FormMainAdmin() {
         initComponents();
         setLocationRelativeTo(null);
+        startClock();
     }
     
     private void initComponents() {
@@ -43,19 +48,40 @@ public class FormMainAdmin extends JFrame {
                 g2d.fillRect(0, 0, getWidth(), getHeight());
             }
         };
-        headerPanel.setPreferredSize(new Dimension(1100, 80));
+        headerPanel.setPreferredSize(new Dimension(1100, 100));
         headerPanel.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
+        
+        // Left section - Title
+        JPanel leftPanel = new JPanel(new BorderLayout());
+        leftPanel.setOpaque(false);
         
         JLabel lblTitle = new JLabel("DASHBOARD ADMIN");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 28));
         lblTitle.setForeground(Color.WHITE);
+        leftPanel.add(lblTitle, BorderLayout.NORTH);
+        
+        // Right section - User & DateTime
+        JPanel rightPanel = new JPanel();
+        rightPanel.setLayout(new BoxLayout(rightPanel, BoxLayout.Y_AXIS));
+        rightPanel.setOpaque(false);
         
         lblUser = new JLabel("👤 " + SessionManager.getCurrentNamaLengkap());
         lblUser.setFont(new Font("Segoe UI", Font.PLAIN, 16));
         lblUser.setForeground(Color.WHITE);
+        lblUser.setAlignmentX(Component.RIGHT_ALIGNMENT);
         
-        headerPanel.add(lblTitle, BorderLayout.WEST);
-        headerPanel.add(lblUser, BorderLayout.EAST);
+        lblDateTime = new JLabel();
+        lblDateTime.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        lblDateTime.setForeground(new Color(255, 255, 255, 230));
+        lblDateTime.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        updateDateTime();
+        
+        rightPanel.add(lblUser);
+        rightPanel.add(Box.createVerticalStrut(5));
+        rightPanel.add(lblDateTime);
+        
+        headerPanel.add(leftPanel, BorderLayout.WEST);
+        headerPanel.add(rightPanel, BorderLayout.EAST);
         
         // Content Panel
         JPanel contentPanel = new JPanel(new GridBagLayout());
@@ -152,6 +178,16 @@ public class FormMainAdmin extends JFrame {
         add(mainPanel);
     }
     
+    private void startClock() {
+        timer = new Timer(1000, e -> updateDateTime());
+        timer.start();
+    }
+    
+    private void updateDateTime() {
+        SimpleDateFormat dateFormat = new SimpleDateFormat("EEEE, dd MMMM yyyy | HH:mm:ss");
+        lblDateTime.setText("🕐 " + dateFormat.format(new Date()));
+    }
+    
     private JButton createMenuButton(String title, String subtitle, Color color, String icon) {
         JButton button = new JButton() {
             @Override
@@ -237,9 +273,20 @@ public class FormMainAdmin extends JFrame {
             JOptionPane.QUESTION_MESSAGE);
         
         if (confirm == JOptionPane.YES_OPTION) {
+            if (timer != null) {
+                timer.stop();
+            }
             SessionManager.logout();
             new FormLogin().setVisible(true);
             this.dispose();
         }
+    }
+    
+    @Override
+    public void dispose() {
+        if (timer != null) {
+            timer.stop();
+        }
+        super.dispose();
     }
 }
