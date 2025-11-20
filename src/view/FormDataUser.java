@@ -135,26 +135,118 @@ public class FormDataUser extends JFrame {
         int userId = (int) tableModel.getValueAt(selectedRow, 0);
         String username = (String) tableModel.getValueAt(selectedRow, 1);
         
-        int confirm = JOptionPane.showConfirmDialog(this, 
-            "Hapus user: " + username + "?", 
-            "Konfirmasi Hapus", 
-            JOptionPane.YES_NO_OPTION);
-        
-        if (confirm == JOptionPane.YES_OPTION) {
-            try {
-                Connection conn = DatabaseConnection.getConnection();
-                String sql = "DELETE FROM users WHERE user_id = ?";
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ps.setInt(1, userId);
-                ps.executeUpdate();
-                ps.close();
-                
-                JOptionPane.showMessageDialog(this, "User berhasil dihapus!");
-                loadData();
-            } catch (SQLException e) {
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
-                e.printStackTrace();
+        // Cek jumlah data terkait
+        try {
+            Connection conn = DatabaseConnection.getConnection();
+            
+            // Hitung data terkait
+            int countLog = 0, countSession = 0, countTransaksi = 0;
+            
+            PreparedStatement psCount = conn.prepareStatement("SELECT COUNT(*) FROM log_aktivitas WHERE user_id = ?");
+            psCount.setInt(1, userId);
+            ResultSet rs = psCount.executeQuery();
+            if (rs.next()) countLog = rs.getInt(1);
+            rs.close();
+            psCount.close();
+            
+            psCount = conn.prepareStatement("SELECT COUNT(*) FROM session_kasir WHERE user_id = ?");
+            psCount.setInt(1, userId);
+            rs = psCount.executeQuery();
+            if (rs.next()) countSession = rs.getInt(1);
+            rs.close();
+            psCount.close();
+            
+            psCount = conn.prepareStatement("SELECT COUNT(*) FROM transaksi WHERE user_id = ?");
+            psCount.setInt(1, userId);
+            rs = psCount.executeQuery();
+            if (rs.next()) countTransaksi = rs.getInt(1);
+            rs.close();
+            psCount.close();
+            
+            // Tampilkan peringatan jika ada data terkait
+            String warningMessage = "Hapus user: " + username + "?\n\n";
+            if (countLog > 0 || countSession > 0 || countTransaksi > 0) {
+                warningMessage += "PERINGATAN: User ini memiliki data terkait:\n";
+                if (countLog > 0) warningMessage += "- " + countLog + " log aktivitas\n";
+                if (countSession > 0) warningMessage += "- " + countSession + " session kasir\n";
+                if (countTransaksi > 0) warningMessage += "- " + countTransaksi + " transaksi\n";
+                warningMessage += "\nSemua data terkait akan DIHAPUS PERMANEN!";
             }
+            
+            int confirm = JOptionPane.showConfirmDialog(this, 
+                warningMessage, 
+                "Konfirmasi Hapus", 
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+            
+            if (confirm == JOptionPane.YES_OPTION) {
+                // Gunakan transaction untuk menghapus semua data terkait
+                conn.setAutoCommit(false);
+                
+                try {
+                    // 1. Hapus log aktivitas
+                    PreparedStatement ps1 = conn.prepareStatement("DELETE FROM log_aktivitas WHERE user_id = ?");
+                    ps1.setInt(1, userId);
+                    ps1.executeUpdate();
+                    ps1.close();
+                    
+                    // 2. Hapus detail transaksi dulu (jika ada foreign key)
+                    PreparedStatement ps2 = conn.prepareStatement(
+                        "DELETE dt FROM detail_transaksi dt " +
+                        "INNER JOIN transaksi t ON dt.transaksi_id = t.transaksi_id " +
+                        "WHERE t.user_id = ?");
+                    ps2.setInt(1, userId);
+                    ps2.executeUpdate();
+                    ps2.close();
+                    
+                    // 3. Hapus transaksi
+                    PreparedStatement ps3 = conn.prepareStatement("DELETE FROM transaksi WHERE user_id = ?");
+                    ps3.setInt(1, userId);
+                    ps3.executeUpdate();
+                    ps3.close();
+                    
+                    // 4. Hapus session kasir
+                    PreparedStatement ps4 = conn.prepareStatement("DELETE FROM session_kasir WHERE user_id = ?");
+                    ps4.setInt(1, userId);
+                    ps4.executeUpdate();
+                    ps4.close();
+                    
+                    // 5. Hapus user
+                    PreparedStatement ps5 = conn.prepareStatement("DELETE FROM users WHERE user_id = ?");
+                    ps5.setInt(1, userId);
+                    ps5.executeUpdate();
+                    ps5.close();
+                    
+                    // Commit transaction
+                    conn.commit();
+                    conn.setAutoCommit(true);
+                    
+                    JOptionPane.showMessageDialog(this, "User dan semua data terkait berhasil dihapus!");
+                    loadData();
+                    
+                } catch (SQLException e) {
+                    // Rollback jika terjadi error
+                    try {
+                        conn.rollback();
+                        conn.setAutoCommit(true);
+                    } catch (SQLException ex) {
+                        ex.printStackTrace();
+                    }
+                    
+                    JOptionPane.showMessageDialog(this, 
+                        "Error saat menghapus: " + e.getMessage(), 
+                        "Error", 
+                        JOptionPane.ERROR_MESSAGE);
+                    e.printStackTrace();
+                }
+            }
+            
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, 
+                "Error: " + e.getMessage(), 
+                "Error", 
+                JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
         }
     }
 }

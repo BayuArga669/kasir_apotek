@@ -232,6 +232,8 @@ public class FormRiwayatSession extends JFrame {
         
         try {
             Connection conn = DatabaseConnection.getConnection();
+            
+            // Query untuk data session dan total transaksi
             String sql = "SELECT s.*, u.nama_lengkap, " +
                         "COALESCE(SUM(t.total_bayar), 0) as total_trx, " +
                         "COUNT(t.transaksi_id) as jumlah_trx " +
@@ -247,7 +249,30 @@ public class FormRiwayatSession extends JFrame {
             ps.setInt(1, sessionId);
             ResultSet rs = ps.executeQuery();
             
-            if (rs.next()) {
+            // Query untuk detail pembayaran per metode
+            // Ganti 'metode_pembayaran' dengan nama kolom yang sesuai di database Anda
+            String sqlMetode = "SELECT " +
+                        "COALESCE(SUM(CASE WHEN t.metode_pembayaran = 'Tunai' THEN t.total_bayar ELSE 0 END), 0) as tunai, " +
+                        "COALESCE(SUM(CASE WHEN t.metode_pembayaran = 'Debit' THEN t.total_bayar ELSE 0 END), 0) as debit, " +
+                        "COALESCE(SUM(CASE WHEN t.metode_pembayaran = 'Kredit' THEN t.total_bayar ELSE 0 END), 0) as kredit, " +
+                        "COALESCE(SUM(CASE WHEN t.metode_pembayaran = 'QRIS' THEN t.total_bayar ELSE 0 END), 0) as qris, " +
+                        "COALESCE(SUM(CASE WHEN t.metode_pembayaran = 'Transfer' THEN t.total_bayar ELSE 0 END), 0) as transfer, " +
+                        "COUNT(CASE WHEN t.metode_pembayaran = 'Tunai' THEN 1 END) as jml_tunai, " +
+                        "COUNT(CASE WHEN t.metode_pembayaran = 'Debit' THEN 1 END) as jml_debit, " +
+                        "COUNT(CASE WHEN t.metode_pembayaran = 'Kredit' THEN 1 END) as jml_kredit, " +
+                        "COUNT(CASE WHEN t.metode_pembayaran = 'QRIS' THEN 1 END) as jml_qris, " +
+                        "COUNT(CASE WHEN t.metode_pembayaran = 'Transfer' THEN 1 END) as jml_transfer " +
+                        "FROM session_kasir s " +
+                        "LEFT JOIN transaksi t ON t.user_id = s.user_id " +
+                        "AND DATE(t.tanggal_transaksi) = s.tanggal_buka " +
+                        "AND t.tanggal_transaksi >= s.waktu_buka " +
+                        "AND (s.waktu_tutup IS NULL OR t.tanggal_transaksi <= s.waktu_tutup) " +
+                        "WHERE s.session_id = ?";
+            PreparedStatement psMetode = conn.prepareStatement(sqlMetode);
+            psMetode.setInt(1, sessionId);
+            ResultSet rsMetode = psMetode.executeQuery();
+            
+            if (rs.next() && rsMetode.next()) {
                 SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
                 
                 StringBuilder detail = new StringBuilder();
@@ -260,11 +285,33 @@ public class FormRiwayatSession extends JFrame {
                 detail.append("Waktu Buka: ").append(sdf.format(rs.getTimestamp("waktu_buka"))).append("\n");
                 detail.append("Modal Awal: Rp ").append(String.format("%,.0f", rs.getDouble("modal_awal"))).append("\n\n");
                 
+                // Detail Metode Pembayaran
+                detail.append("=== DETAIL PEMBAYARAN PER METODE ===\n");
+                
+                double tunai = rsMetode.getDouble("tunai");
+                double debit = rsMetode.getDouble("debit");
+                double kredit = rsMetode.getDouble("kredit");
+                double qris = rsMetode.getDouble("qris");
+                double transfer = rsMetode.getDouble("transfer");
+                
+                int jmlTunai = rsMetode.getInt("jml_tunai");
+                int jmlDebit = rsMetode.getInt("jml_debit");
+                int jmlKredit = rsMetode.getInt("jml_kredit");
+                int jmlQris = rsMetode.getInt("jml_qris");
+                int jmlTransfer = rsMetode.getInt("jml_transfer");
+                
+                detail.append(String.format("Tunai      : %3d trx  =  Rp %,15.0f\n", jmlTunai, tunai));
+                detail.append(String.format("Debit      : %3d trx  =  Rp %,15.0f\n", jmlDebit, debit));
+                detail.append(String.format("Kredit     : %3d trx  =  Rp %,15.0f\n", jmlKredit, kredit));
+                detail.append(String.format("QRIS       : %3d trx  =  Rp %,15.0f\n", jmlQris, qris));
+                detail.append(String.format("Transfer   : %3d trx  =  Rp %,15.0f\n", jmlTransfer, transfer));
+                detail.append("─────────────────────────────────────────────────\n");
+                detail.append(String.format("TOTAL      : %3d trx  =  Rp %,15.0f\n\n", 
+                    rs.getInt("jumlah_trx"), rs.getDouble("total_trx")));
+                
                 if (rs.getTimestamp("waktu_tutup") != null) {
                     detail.append("=== PENUTUPAN ===\n");
                     detail.append("Waktu Tutup: ").append(sdf.format(rs.getTimestamp("waktu_tutup"))).append("\n");
-                    detail.append("Jumlah Transaksi: ").append(rs.getInt("jumlah_trx")).append("\n");
-                    detail.append("Total Penjualan: Rp ").append(String.format("%,.0f", rs.getDouble("total_trx"))).append("\n");
                     detail.append("Uang di Kasir: Rp ").append(String.format("%,.0f", rs.getDouble("uang_pendapatan"))).append("\n");
                     
                     double seharusnya = rs.getDouble("modal_awal") + rs.getDouble("total_trx");
@@ -282,8 +329,6 @@ public class FormRiwayatSession extends JFrame {
                 } else {
                     detail.append("=== STATUS ===\n");
                     detail.append("Session masih AKTIF\n");
-                    detail.append("Jumlah Transaksi: ").append(rs.getInt("jumlah_trx")).append("\n");
-                    detail.append("Total Penjualan Sementara: Rp ").append(String.format("%,.0f", rs.getDouble("total_trx"))).append("\n");
                 }
                 
                 String catatan = rs.getString("catatan");
@@ -296,7 +341,7 @@ public class FormRiwayatSession extends JFrame {
                 txtDetail.setEditable(false);
                 txtDetail.setFont(new Font("Monospaced", Font.PLAIN, 12));
                 JScrollPane scrollDetail = new JScrollPane(txtDetail);
-                scrollDetail.setPreferredSize(new Dimension(500, 400));
+                scrollDetail.setPreferredSize(new Dimension(550, 500));
                 
                 JOptionPane.showMessageDialog(this, 
                     scrollDetail, 
@@ -304,6 +349,8 @@ public class FormRiwayatSession extends JFrame {
                     JOptionPane.INFORMATION_MESSAGE);
             }
             
+            rsMetode.close();
+            psMetode.close();
             rs.close();
             ps.close();
             
