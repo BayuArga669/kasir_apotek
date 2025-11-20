@@ -2,9 +2,26 @@ package view;
 
 import config.DatabaseConnection;
 import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.sql.*;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.text.*;
+
+// Dokumen khusus untuk input angka saja
+class NumericDocument extends PlainDocument {
+    @Override
+    public void insertString(int offs, String str, AttributeSet a) throws BadLocationException {
+        if (str == null) return;
+        StringBuilder filtered = new StringBuilder();
+        for (char c : str.toCharArray()) {
+            if (Character.isDigit(c)) {
+                filtered.append(c);
+            }
+        }
+        super.insertString(offs, filtered.toString(), a);
+    }
+}
 
 public class FormDataUser extends JFrame {
     private JTable tableUser;
@@ -23,10 +40,11 @@ public class FormDataUser extends JFrame {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         
         JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
-        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
         
         JLabel lblTitle = new JLabel("DATA USER");
-        lblTitle.setFont(new Font("Arial", Font.BOLD, 20));
+        lblTitle.setFont(new Font("Arial", Font.BOLD, 22));
+        lblTitle.setHorizontalAlignment(SwingConstants.CENTER);
         
         String[] columns = {"ID", "Username", "Nama Lengkap", "Alamat", "No Telepon", "Role", "Status"};
         tableModel = new DefaultTableModel(columns, 0) {
@@ -36,15 +54,22 @@ public class FormDataUser extends JFrame {
             }
         };
         tableUser = new JTable(tableModel);
-        tableUser.getColumnModel().getColumn(0).setPreferredWidth(40);
-        tableUser.getColumnModel().getColumn(1).setPreferredWidth(100);
-        tableUser.getColumnModel().getColumn(2).setPreferredWidth(150);
-        tableUser.getColumnModel().getColumn(3).setPreferredWidth(200);
-        tableUser.getColumnModel().getColumn(4).setPreferredWidth(100);
-        tableUser.getColumnModel().getColumn(5).setPreferredWidth(70);
-        tableUser.getColumnModel().getColumn(6).setPreferredWidth(70);
+        tableUser.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tableUser.setRowHeight(25);
+        tableUser.getTableHeader().setReorderingAllowed(false);
+        tableUser.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        
+        // Atur lebar kolom
+        tableUser.getColumnModel().getColumn(0).setPreferredWidth(40);  // ID
+        tableUser.getColumnModel().getColumn(1).setPreferredWidth(120); // Username
+        tableUser.getColumnModel().getColumn(2).setPreferredWidth(160); // Nama
+        tableUser.getColumnModel().getColumn(3).setPreferredWidth(220); // Alamat
+        tableUser.getColumnModel().getColumn(4).setPreferredWidth(120); // No Telepon
+        tableUser.getColumnModel().getColumn(5).setPreferredWidth(80);  // Role
+        tableUser.getColumnModel().getColumn(6).setPreferredWidth(80);  // Status
         
         JScrollPane scrollPane = new JScrollPane(tableUser);
+        scrollPane.setBorder(BorderFactory.createTitledBorder("Daftar User"));
         
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
         btnTambah = createButton("Tambah", new Color(46, 204, 113));
@@ -74,7 +99,9 @@ public class FormDataUser extends JFrame {
         button.setBackground(color);
         button.setForeground(Color.WHITE);
         button.setFocusPainted(false);
-        button.setPreferredSize(new Dimension(100, 35));
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setPreferredSize(new Dimension(110, 38));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return button;
     }
     
@@ -101,7 +128,7 @@ public class FormDataUser extends JFrame {
             rs.close();
             st.close();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Gagal memuat data: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             e.printStackTrace();
         }
     }
@@ -115,7 +142,7 @@ public class FormDataUser extends JFrame {
     private void editUser() {
         int selectedRow = tableUser.getSelectedRow();
         if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih user yang akan diedit!");
+            JOptionPane.showMessageDialog(this, "Pilih user yang akan diedit!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
@@ -128,122 +155,110 @@ public class FormDataUser extends JFrame {
     private void hapusUser() {
         int selectedRow = tableUser.getSelectedRow();
         if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih user yang akan dihapus!");
+            JOptionPane.showMessageDialog(this, "Pilih user yang akan dihapus!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
         
         int userId = (int) tableModel.getValueAt(selectedRow, 0);
         String username = (String) tableModel.getValueAt(selectedRow, 1);
         
-        // Cek jumlah data terkait
         try {
             Connection conn = DatabaseConnection.getConnection();
             
-            // Hitung data terkait
             int countLog = 0, countSession = 0, countTransaksi = 0;
             
             PreparedStatement psCount = conn.prepareStatement("SELECT COUNT(*) FROM log_aktivitas WHERE user_id = ?");
             psCount.setInt(1, userId);
             ResultSet rs = psCount.executeQuery();
             if (rs.next()) countLog = rs.getInt(1);
-            rs.close();
-            psCount.close();
+            rs.close(); psCount.close();
             
             psCount = conn.prepareStatement("SELECT COUNT(*) FROM session_kasir WHERE user_id = ?");
             psCount.setInt(1, userId);
             rs = psCount.executeQuery();
             if (rs.next()) countSession = rs.getInt(1);
-            rs.close();
-            psCount.close();
+            rs.close(); psCount.close();
             
             psCount = conn.prepareStatement("SELECT COUNT(*) FROM transaksi WHERE user_id = ?");
             psCount.setInt(1, userId);
             rs = psCount.executeQuery();
             if (rs.next()) countTransaksi = rs.getInt(1);
-            rs.close();
-            psCount.close();
+            rs.close(); psCount.close();
             
-            // Tampilkan peringatan jika ada data terkait
-            String warningMessage = "Hapus user: " + username + "?\n\n";
+            String warningMessage = "Apakah Anda yakin ingin menghapus user: " + username + "?\n\n";
             if (countLog > 0 || countSession > 0 || countTransaksi > 0) {
-                warningMessage += "PERINGATAN: User ini memiliki data terkait:\n";
+                warningMessage += "⚠ PERINGATAN: User ini memiliki data terkait:\n";
                 if (countLog > 0) warningMessage += "- " + countLog + " log aktivitas\n";
-                if (countSession > 0) warningMessage += "- " + countSession + " session kasir\n";
+                if (countSession > 0) warningMessage += "- " + countSession + " sesi kasir\n";
                 if (countTransaksi > 0) warningMessage += "- " + countTransaksi + " transaksi\n";
                 warningMessage += "\nSemua data terkait akan DIHAPUS PERMANEN!";
             }
             
             int confirm = JOptionPane.showConfirmDialog(this, 
                 warningMessage, 
-                "Konfirmasi Hapus", 
+                "Konfirmasi Penghapusan", 
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE);
             
             if (confirm == JOptionPane.YES_OPTION) {
-                // Gunakan transaction untuk menghapus semua data terkait
                 conn.setAutoCommit(false);
                 
                 try {
-                    // 1. Hapus log aktivitas
-                    PreparedStatement ps1 = conn.prepareStatement("DELETE FROM log_aktivitas WHERE user_id = ?");
-                    ps1.setInt(1, userId);
-                    ps1.executeUpdate();
-                    ps1.close();
+                    // Hapus data terkait dalam urutan yang benar
+                    PreparedStatement ps;
                     
-                    // 2. Hapus detail transaksi dulu (jika ada foreign key)
-                    PreparedStatement ps2 = conn.prepareStatement(
+                    // 1. Hapus detail transaksi
+                    ps = conn.prepareStatement(
                         "DELETE dt FROM detail_transaksi dt " +
                         "INNER JOIN transaksi t ON dt.transaksi_id = t.transaksi_id " +
                         "WHERE t.user_id = ?");
-                    ps2.setInt(1, userId);
-                    ps2.executeUpdate();
-                    ps2.close();
+                    ps.setInt(1, userId);
+                    ps.executeUpdate();
+                    ps.close();
                     
-                    // 3. Hapus transaksi
-                    PreparedStatement ps3 = conn.prepareStatement("DELETE FROM transaksi WHERE user_id = ?");
-                    ps3.setInt(1, userId);
-                    ps3.executeUpdate();
-                    ps3.close();
+                    // 2. Hapus transaksi
+                    ps = conn.prepareStatement("DELETE FROM transaksi WHERE user_id = ?");
+                    ps.setInt(1, userId);
+                    ps.executeUpdate();
+                    ps.close();
                     
-                    // 4. Hapus session kasir
-                    PreparedStatement ps4 = conn.prepareStatement("DELETE FROM session_kasir WHERE user_id = ?");
-                    ps4.setInt(1, userId);
-                    ps4.executeUpdate();
-                    ps4.close();
+                    // 3. Hapus log aktivitas
+                    ps = conn.prepareStatement("DELETE FROM log_aktivitas WHERE user_id = ?");
+                    ps.setInt(1, userId);
+                    ps.executeUpdate();
+                    ps.close();
+                    
+                    // 4. Hapus sesi kasir
+                    ps = conn.prepareStatement("DELETE FROM session_kasir WHERE user_id = ?");
+                    ps.setInt(1, userId);
+                    ps.executeUpdate();
+                    ps.close();
                     
                     // 5. Hapus user
-                    PreparedStatement ps5 = conn.prepareStatement("DELETE FROM users WHERE user_id = ?");
-                    ps5.setInt(1, userId);
-                    ps5.executeUpdate();
-                    ps5.close();
+                    ps = conn.prepareStatement("DELETE FROM users WHERE user_id = ?");
+                    ps.setInt(1, userId);
+                    ps.executeUpdate();
+                    ps.close();
                     
-                    // Commit transaction
                     conn.commit();
                     conn.setAutoCommit(true);
                     
-                    JOptionPane.showMessageDialog(this, "User dan semua data terkait berhasil dihapus!");
+                    JOptionPane.showMessageDialog(this, 
+                        "User dan semua data terkait berhasil dihapus!", 
+                        "Sukses", 
+                        JOptionPane.INFORMATION_MESSAGE);
                     loadData();
                     
                 } catch (SQLException e) {
-                    // Rollback jika terjadi error
-                    try {
-                        conn.rollback();
-                        conn.setAutoCommit(true);
-                    } catch (SQLException ex) {
-                        ex.printStackTrace();
-                    }
-                    
-                    JOptionPane.showMessageDialog(this, 
-                        "Error saat menghapus: " + e.getMessage(), 
-                        "Error", 
-                        JOptionPane.ERROR_MESSAGE);
-                    e.printStackTrace();
+                    conn.rollback();
+                    conn.setAutoCommit(true);
+                    throw e;
                 }
             }
             
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, 
-                "Error: " + e.getMessage(), 
+                "Gagal menghapus user: " + e.getMessage(), 
                 "Error", 
                 JOptionPane.ERROR_MESSAGE);
             e.printStackTrace();
@@ -251,6 +266,9 @@ public class FormDataUser extends JFrame {
     }
 }
 
+// ==========================================
+// Dialog Tambah User
+// ==========================================
 class DialogTambahUser extends JDialog {
     private JTextField txtUsername, txtNamaLengkap, txtAlamat, txtNoTelepon;
     private JPasswordField txtPassword, txtKonfirmPassword;
@@ -264,83 +282,91 @@ class DialogTambahUser extends JDialog {
     }
     
     private void initComponents() {
-        setSize(450, 500);
-        setLayout(new BorderLayout(10, 10));
+        setSize(480, 540);
+        setLayout(new BorderLayout(15, 15));
+        setResizable(false);
         
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        formPanel.setBorder(BorderFactory.createTitledBorder("Form Tambah User"));
         
         GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.gridx = 0;
-        gbc.gridy = 0;
         
+        // Baris 0: Username
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
         formPanel.add(new JLabel("Username:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtUsername = new JTextField(20);
-        gbc.gridx = 1;
         formPanel.add(txtUsername, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 1: Password
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
         formPanel.add(new JLabel("Password:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtPassword = new JPasswordField(20);
-        gbc.gridx = 1;
         formPanel.add(txtPassword, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 2: Konfirmasi Password
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
         formPanel.add(new JLabel("Konfirmasi Password:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtKonfirmPassword = new JPasswordField(20);
-        gbc.gridx = 1;
         formPanel.add(txtKonfirmPassword, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 3: Nama Lengkap
+        gbc.gridx = 0; gbc.gridy = 3; gbc.weightx = 0;
         formPanel.add(new JLabel("Nama Lengkap:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtNamaLengkap = new JTextField(20);
-        gbc.gridx = 1;
         formPanel.add(txtNamaLengkap, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 4: Alamat
+        gbc.gridx = 0; gbc.gridy = 4; gbc.weightx = 0;
         formPanel.add(new JLabel("Alamat:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtAlamat = new JTextField(20);
-        gbc.gridx = 1;
         formPanel.add(txtAlamat, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 5: No Telepon
+        gbc.gridx = 0; gbc.gridy = 5; gbc.weightx = 0;
         formPanel.add(new JLabel("No Telepon:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtNoTelepon = new JTextField(20);
-        gbc.gridx = 1;
+        txtNoTelepon.setDocument(new NumericDocument()); // ✅ Numeric only
+        txtNoTelepon.setToolTipText("Contoh: 081234567890");
         formPanel.add(txtNoTelepon, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 6: Role
+        gbc.gridx = 0; gbc.gridy = 6; gbc.weightx = 0;
         formPanel.add(new JLabel("Role:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         cmbRole = new JComboBox<>(new String[]{"admin", "kasir"});
-        gbc.gridx = 1;
         formPanel.add(cmbRole, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 7: Status
+        gbc.gridx = 0; gbc.gridy = 7; gbc.weightx = 0;
         formPanel.add(new JLabel("Status:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         cmbStatus = new JComboBox<>(new String[]{"aktif", "nonaktif"});
-        gbc.gridx = 1;
         formPanel.add(cmbStatus, gbc);
         
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
         btnSimpan = new JButton("Simpan");
         btnSimpan.setBackground(new Color(46, 204, 113));
         btnSimpan.setForeground(Color.WHITE);
-        btnSimpan.setPreferredSize(new Dimension(100, 35));
+        btnSimpan.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnSimpan.setPreferredSize(new Dimension(110, 38));
+        btnSimpan.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnSimpan.addActionListener(e -> simpan());
         
         btnBatal = new JButton("Batal");
         btnBatal.setBackground(new Color(149, 165, 166));
         btnBatal.setForeground(Color.WHITE);
-        btnBatal.setPreferredSize(new Dimension(100, 35));
+        btnBatal.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnBatal.setPreferredSize(new Dimension(110, 38));
+        btnBatal.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnBatal.addActionListener(e -> dispose());
         
         buttonPanel.add(btnSimpan);
@@ -348,25 +374,45 @@ class DialogTambahUser extends JDialog {
         
         add(formPanel, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
+        
+        // Auto-focus ke field pertama
+        SwingUtilities.invokeLater(() -> txtUsername.requestFocusInWindow());
     }
     
     private void simpan() {
         String username = txtUsername.getText().trim();
-        String password = new String(txtPassword.getPassword());
-        String konfirmPassword = new String(txtKonfirmPassword.getPassword());
+        String password = new String(txtPassword.getPassword()).trim();
+        String konfirmPassword = new String(txtKonfirmPassword.getPassword()).trim();
         String namaLengkap = txtNamaLengkap.getText().trim();
         String alamat = txtAlamat.getText().trim();
         String noTelepon = txtNoTelepon.getText().trim();
         String role = cmbRole.getSelectedItem().toString();
         String status = cmbStatus.getSelectedItem().toString();
         
+        // Validasi wajib
         if (username.isEmpty() || password.isEmpty() || namaLengkap.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Username, Password, dan Nama Lengkap harus diisi!");
+            JOptionPane.showMessageDialog(this, 
+                "Username, Password, dan Nama Lengkap harus diisi!", 
+                "Validasi Gagal", 
+                JOptionPane.WARNING_MESSAGE);
             return;
         }
         
         if (!password.equals(konfirmPassword)) {
-            JOptionPane.showMessageDialog(this, "Password tidak sama!");
+            JOptionPane.showMessageDialog(this, 
+                "Password dan Konfirmasi Password tidak sama!", 
+                "Validasi Gagal", 
+                JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        // Validasi no telepon: jika diisi, minimal 10 digit
+        if (!noTelepon.isEmpty() && noTelepon.length() < 10) {
+            JOptionPane.showMessageDialog(this, 
+                "No Telepon minimal 10 digit angka!", 
+                "Validasi Gagal", 
+                JOptionPane.WARNING_MESSAGE);
+            txtNoTelepon.requestFocus();
             return;
         }
         
@@ -386,19 +432,32 @@ class DialogTambahUser extends JDialog {
             ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "User berhasil ditambahkan!");
+            JOptionPane.showMessageDialog(this, 
+                "User berhasil ditambahkan!", 
+                "Sukses", 
+                JOptionPane.INFORMATION_MESSAGE);
             dispose();
         } catch (SQLException e) {
-            if (e.getMessage().contains("Duplicate entry")) {
-                JOptionPane.showMessageDialog(this, "Username sudah digunakan!");
+            if (e.getMessage().toLowerCase().contains("duplicate entry") && e.getMessage().contains("username")) {
+                JOptionPane.showMessageDialog(this, 
+                    "Username '" + username + "' sudah digunakan!", 
+                    "Duplikasi", 
+                    JOptionPane.WARNING_MESSAGE);
+                txtUsername.requestFocus();
             } else {
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+                JOptionPane.showMessageDialog(this, 
+                    "Gagal menyimpan: " + e.getMessage(), 
+                    "Error", 
+                    JOptionPane.ERROR_MESSAGE);
             }
             e.printStackTrace();
         }
     }
 }
 
+// ==========================================
+// Dialog Edit User
+// ==========================================
 class DialogEditUser extends JDialog {
     private int userId;
     private JTextField txtUsername, txtNamaLengkap, txtAlamat, txtNoTelepon;
@@ -416,93 +475,100 @@ class DialogEditUser extends JDialog {
     }
     
     private void initComponents() {
-        setSize(450, 550);
-        setLayout(new BorderLayout(10, 10));
+        setSize(480, 580);
+        setLayout(new BorderLayout(15, 15));
+        setResizable(false);
         
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        formPanel.setBorder(BorderFactory.createTitledBorder("Form Edit User"));
         
         GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.gridx = 0;
-        gbc.gridy = 0;
         
+        // Baris 0: Username
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
         formPanel.add(new JLabel("Username:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtUsername = new JTextField(20);
-        gbc.gridx = 1;
         formPanel.add(txtUsername, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 1: Nama Lengkap
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
         formPanel.add(new JLabel("Nama Lengkap:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtNamaLengkap = new JTextField(20);
-        gbc.gridx = 1;
         formPanel.add(txtNamaLengkap, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 2: Alamat
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
         formPanel.add(new JLabel("Alamat:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtAlamat = new JTextField(20);
-        gbc.gridx = 1;
         formPanel.add(txtAlamat, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 3: No Telepon
+        gbc.gridx = 0; gbc.gridy = 3; gbc.weightx = 0;
         formPanel.add(new JLabel("No Telepon:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtNoTelepon = new JTextField(20);
-        gbc.gridx = 1;
+        txtNoTelepon.setDocument(new NumericDocument()); // ✅ Numeric only
+        txtNoTelepon.setToolTipText("Contoh: 081234567890");
         formPanel.add(txtNoTelepon, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 4: Role
+        gbc.gridx = 0; gbc.gridy = 4; gbc.weightx = 0;
         formPanel.add(new JLabel("Role:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         cmbRole = new JComboBox<>(new String[]{"admin", "kasir"});
-        gbc.gridx = 1;
         formPanel.add(cmbRole, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 5: Status
+        gbc.gridx = 0; gbc.gridy = 5; gbc.weightx = 0;
         formPanel.add(new JLabel("Status:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         cmbStatus = new JComboBox<>(new String[]{"aktif", "nonaktif"});
-        gbc.gridx = 1;
         formPanel.add(cmbStatus, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.gridwidth = 2;
-        chkGantiPassword = new JCheckBox("Ganti Password");
+        // Baris 6: Checkbox Ganti Password
+        gbc.gridx = 0; gbc.gridy = 6; gbc.weightx = 0; gbc.gridwidth = 2;
+        chkGantiPassword = new JCheckBox("Ubah Password");
+        chkGantiPassword.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         chkGantiPassword.addActionListener(e -> togglePasswordFields());
         formPanel.add(chkGantiPassword, gbc);
         
-        gbc.gridwidth = 1;
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 7: Password Baru
+        gbc.gridx = 0; gbc.gridy = 7; gbc.weightx = 0; gbc.gridwidth = 1;
         formPanel.add(new JLabel("Password Baru:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtPasswordBaru = new JPasswordField(20);
         txtPasswordBaru.setEnabled(false);
-        gbc.gridx = 1;
         formPanel.add(txtPasswordBaru, gbc);
         
-        gbc.gridx = 0;
-        gbc.gridy++;
+        // Baris 8: Konfirmasi Password
+        gbc.gridx = 0; gbc.gridy = 8; gbc.weightx = 0;
         formPanel.add(new JLabel("Konfirmasi Password:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
         txtKonfirmPassword = new JPasswordField(20);
         txtKonfirmPassword.setEnabled(false);
-        gbc.gridx = 1;
         formPanel.add(txtKonfirmPassword, gbc);
         
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
         btnSimpan = new JButton("Simpan");
         btnSimpan.setBackground(new Color(52, 152, 219));
         btnSimpan.setForeground(Color.WHITE);
-        btnSimpan.setPreferredSize(new Dimension(100, 35));
+        btnSimpan.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnSimpan.setPreferredSize(new Dimension(110, 38));
+        btnSimpan.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnSimpan.addActionListener(e -> simpan());
         
         btnBatal = new JButton("Batal");
         btnBatal.setBackground(new Color(149, 165, 166));
         btnBatal.setForeground(Color.WHITE);
-        btnBatal.setPreferredSize(new Dimension(100, 35));
+        btnBatal.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnBatal.setPreferredSize(new Dimension(110, 38));
+        btnBatal.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnBatal.addActionListener(e -> dispose());
         
         buttonPanel.add(btnSimpan);
@@ -510,12 +576,17 @@ class DialogEditUser extends JDialog {
         
         add(formPanel, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
+        
+        SwingUtilities.invokeLater(() -> txtUsername.requestFocusInWindow());
     }
     
     private void togglePasswordFields() {
         boolean enabled = chkGantiPassword.isSelected();
         txtPasswordBaru.setEnabled(enabled);
         txtKonfirmPassword.setEnabled(enabled);
+        if (enabled) {
+            txtPasswordBaru.requestFocusInWindow();
+        }
     }
     
     private void loadData() {
@@ -538,6 +609,10 @@ class DialogEditUser extends JDialog {
             rs.close();
             ps.close();
         } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, 
+                "Gagal memuat data user: " + e.getMessage(), 
+                "Error", 
+                JOptionPane.ERROR_MESSAGE);
             e.printStackTrace();
         }
     }
@@ -551,7 +626,20 @@ class DialogEditUser extends JDialog {
         String status = cmbStatus.getSelectedItem().toString();
         
         if (username.isEmpty() || namaLengkap.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Username dan Nama Lengkap harus diisi!");
+            JOptionPane.showMessageDialog(this, 
+                "Username dan Nama Lengkap harus diisi!", 
+                "Validasi Gagal", 
+                JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        // Validasi no telepon
+        if (!noTelepon.isEmpty() && noTelepon.length() < 10) {
+            JOptionPane.showMessageDialog(this, 
+                "No Telepon minimal 10 digit angka!", 
+                "Validasi Gagal", 
+                JOptionPane.WARNING_MESSAGE);
+            txtNoTelepon.requestFocus();
             return;
         }
         
@@ -561,16 +649,23 @@ class DialogEditUser extends JDialog {
             PreparedStatement ps;
             
             if (chkGantiPassword.isSelected()) {
-                String password = new String(txtPasswordBaru.getPassword());
-                String konfirmPassword = new String(txtKonfirmPassword.getPassword());
+                String password = new String(txtPasswordBaru.getPassword()).trim();
+                String konfirmPassword = new String(txtKonfirmPassword.getPassword()).trim();
                 
                 if (password.isEmpty()) {
-                    JOptionPane.showMessageDialog(this, "Password baru harus diisi!");
+                    JOptionPane.showMessageDialog(this, 
+                        "Password baru harus diisi!", 
+                        "Validasi Gagal", 
+                        JOptionPane.WARNING_MESSAGE);
+                    txtPasswordBaru.requestFocus();
                     return;
                 }
                 
                 if (!password.equals(konfirmPassword)) {
-                    JOptionPane.showMessageDialog(this, "Password tidak sama!");
+                    JOptionPane.showMessageDialog(this, 
+                        "Password baru dan konfirmasi tidak sama!", 
+                        "Validasi Gagal", 
+                        JOptionPane.WARNING_MESSAGE);
                     return;
                 }
                 
@@ -598,16 +693,33 @@ class DialogEditUser extends JDialog {
                 ps.setInt(7, userId);
             }
             
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
             ps.close();
             
-            JOptionPane.showMessageDialog(this, "User berhasil diupdate!");
-            dispose();
-        } catch (SQLException e) {
-            if (e.getMessage().contains("Duplicate entry")) {
-                JOptionPane.showMessageDialog(this, "Username sudah digunakan!");
+            if (rows > 0) {
+                JOptionPane.showMessageDialog(this, 
+                    "Data user berhasil diperbarui!", 
+                    "Sukses", 
+                    JOptionPane.INFORMATION_MESSAGE);
+                dispose();
             } else {
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+                JOptionPane.showMessageDialog(this, 
+                    "Tidak ada perubahan data.", 
+                    "Info", 
+                    JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (SQLException e) {
+            if (e.getMessage().toLowerCase().contains("duplicate entry") && e.getMessage().contains("username")) {
+                JOptionPane.showMessageDialog(this, 
+                    "Username '" + username + "' sudah digunakan oleh user lain!", 
+                    "Duplikasi", 
+                    JOptionPane.WARNING_MESSAGE);
+                txtUsername.requestFocus();
+            } else {
+                JOptionPane.showMessageDialog(this, 
+                    "Gagal memperbarui: " + e.getMessage(), 
+                    "Error", 
+                    JOptionPane.ERROR_MESSAGE);
             }
             e.printStackTrace();
         }
