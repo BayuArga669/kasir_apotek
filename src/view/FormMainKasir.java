@@ -112,7 +112,7 @@ public class FormMainKasir extends JFrame {
         btnTutupKasir.addActionListener(e -> tutupKasir());
         btnMasterObat.addActionListener(e -> bukaMasterObat());
         btnLaporan.addActionListener(e -> {
-            new FormLaporan().setVisible(true);
+            new FormRiwayatSession().setVisible(true);
         });
         btnLogout.addActionListener(e -> logout());
         

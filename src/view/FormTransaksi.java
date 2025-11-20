@@ -202,7 +202,30 @@ public class FormTransaksi extends JFrame {
         JScrollPane scrollKeranjang = new JScrollPane(tableKeranjang);
         scrollKeranjang.setBorder(null);
         
-        JButton btnHapus = new JButton("🗑 Hapus Item");
+        // Panel tombol keranjang dengan 2 tombol
+        JPanel keranjangBtnPanel = new JPanel(new GridLayout(1, 2, 8, 0));
+        keranjangBtnPanel.setBackground(Color.WHITE);
+        keranjangBtnPanel.setBorder(new EmptyBorder(8, 15, 8, 15));
+
+        JButton btnKurangi = new JButton("➖ Kurangi");
+        btnKurangi.setBackground(new Color(255, 193, 7));
+        btnKurangi.setForeground(Color.WHITE);
+        btnKurangi.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnKurangi.setFocusPainted(false);
+        btnKurangi.setBorderPainted(false);
+        btnKurangi.setPreferredSize(new Dimension(0, 32));
+        btnKurangi.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnKurangi.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                btnKurangi.setBackground(new Color(235, 173, 0));
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                btnKurangi.setBackground(new Color(255, 193, 7));
+            }
+        });
+        btnKurangi.addActionListener(e -> kurangiItemKeranjang());
+
+        JButton btnHapus = new JButton("🗑 Hapus");
         btnHapus.setBackground(new Color(220, 53, 69));
         btnHapus.setForeground(Color.WHITE);
         btnHapus.setFont(new Font("Segoe UI", Font.BOLD, 11));
@@ -210,12 +233,18 @@ public class FormTransaksi extends JFrame {
         btnHapus.setBorderPainted(false);
         btnHapus.setPreferredSize(new Dimension(0, 32));
         btnHapus.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnHapus.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                btnHapus.setBackground(new Color(200, 35, 51));
+            }
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                btnHapus.setBackground(new Color(220, 53, 69));
+            }
+        });
         btnHapus.addActionListener(e -> hapusDariKeranjang());
-        
-        JPanel keranjangBtnPanel = new JPanel(new BorderLayout());
-        keranjangBtnPanel.setBackground(Color.WHITE);
-        keranjangBtnPanel.setBorder(new EmptyBorder(8, 15, 8, 15));
-        keranjangBtnPanel.add(btnHapus, BorderLayout.EAST);
+
+        keranjangBtnPanel.add(btnKurangi);
+        keranjangBtnPanel.add(btnHapus);
         
         JPanel keranjangPanel = new JPanel(new BorderLayout());
         keranjangPanel.setBackground(Color.WHITE);
@@ -748,6 +777,40 @@ public class FormTransaksi extends JFrame {
         };
         tableModel.addRow(row);
         hitungSubtotal();
+    }
+    
+    private void kurangiItemKeranjang() {
+        int selectedRow = tableKeranjang.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Pilih item yang akan dikurangi!", 
+                "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        int jumlahSekarang = (int) tableModel.getValueAt(selectedRow, 2);
+        
+        if (jumlahSekarang > 1) {
+            // Kurangi quantity
+            String hargaStr = tableModel.getValueAt(selectedRow, 1).toString()
+                .replace("Rp ", "").replace(",", "").replace(".", "");
+            double harga = Double.parseDouble(hargaStr);
+            
+            int jumlahBaru = jumlahSekarang - 1;
+            double subtotal = harga * jumlahBaru;
+            
+            tableModel.setValueAt(jumlahBaru, selectedRow, 2);
+            tableModel.setValueAt(String.format("Rp %,.0f", subtotal), selectedRow, 3);
+            hitungSubtotal();
+        } else {
+            // Jika quantity = 1, hapus item
+            int confirm = JOptionPane.showConfirmDialog(this, 
+                "Quantity tinggal 1. Hapus item ini dari keranjang?", 
+                "Konfirmasi", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                tableModel.removeRow(selectedRow);
+                hitungSubtotal();
+            }
+        }
     }
     
     private void hapusDariKeranjang() {

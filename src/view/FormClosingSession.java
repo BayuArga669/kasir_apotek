@@ -9,14 +9,16 @@ import java.util.Date;
 import javax.swing.*;
 
 public class FormClosingSession extends JDialog {
-    private JTextField txtUangPendapatan;
+    private JTextField txtUangTunai;
     private JTextArea txtCatatan;
     private JLabel lblTanggal, lblWaktu, lblKasir;
     private JLabel lblModalAwal, lblTotalTransaksi, lblJumlahTransaksi, lblSelisih;
+    private JLabel lblTunai, lblDebit, lblKredit, lblQris, lblTransfer;
     private JButton btnTutup, btnBatal;
     private int sessionId;
     private double modalAwal;
     private double totalTransaksi;
+    private double totalTunai, totalDebit, totalKredit, totalQris, totalTransfer;
     
     public FormClosingSession(JFrame parent) {
         super(parent, "Closing Session Kasir", true);
@@ -57,9 +59,14 @@ public class FormClosingSession extends JDialog {
             rsSession.close();
             psSession.close();
             
-            // Hitung total transaksi dalam session ini
-            String sqlTotal = "SELECT COALESCE(SUM(total_bayar), 0) as total, " +
-                            "COUNT(*) as jumlah " +
+            // Hitung total transaksi berdasarkan metode pembayaran
+            String sqlTotal = "SELECT " +
+                            "COALESCE(SUM(CASE WHEN metode_pembayaran = 'TUNAI' THEN total_bayar ELSE 0 END), 0) as tunai, " +
+                            "COALESCE(SUM(CASE WHEN metode_pembayaran = 'DEBIT' THEN total_bayar ELSE 0 END), 0) as debit, " +
+                            "COALESCE(SUM(CASE WHEN metode_pembayaran = 'KREDIT' THEN total_bayar ELSE 0 END), 0) as kredit, " +
+                            "COALESCE(SUM(CASE WHEN metode_pembayaran = 'QRIS' THEN total_bayar ELSE 0 END), 0) as qris, " +
+                            "COALESCE(SUM(CASE WHEN metode_pembayaran = 'TRANSFER' THEN total_bayar ELSE 0 END), 0) as transfer, " +
+                            "COALESCE(SUM(total_bayar), 0) as total " +
                             "FROM transaksi " +
                             "WHERE user_id = ? " +
                             "AND tanggal_transaksi >= ? " +
@@ -70,6 +77,11 @@ public class FormClosingSession extends JDialog {
             ResultSet rsTotal = psTotal.executeQuery();
             
             if (rsTotal.next()) {
+                totalTunai = rsTotal.getDouble("tunai");
+                totalDebit = rsTotal.getDouble("debit");
+                totalKredit = rsTotal.getDouble("kredit");
+                totalQris = rsTotal.getDouble("qris");
+                totalTransfer = rsTotal.getDouble("transfer");
                 totalTransaksi = rsTotal.getDouble("total");
             }
             
@@ -89,7 +101,7 @@ public class FormClosingSession extends JDialog {
     }
     
     private void initComponents() {
-        setSize(550, 550);
+        setSize(600, 720);
         setResizable(false);
         
         JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
@@ -182,29 +194,115 @@ public class FormClosingSession extends JDialog {
         gbc.gridwidth = 2;
         contentPanel.add(new JSeparator(), gbc);
         
-        // Uang Pendapatan Aktual
+        // Detail Metode Pembayaran
         gbc.gridy++;
         gbc.gridwidth = 2;
-        JLabel lblInputPendapatan = new JLabel("INPUT PENDAPATAN AKTUAL");
-        lblInputPendapatan.setFont(new Font("Arial", Font.BOLD, 14));
-        lblInputPendapatan.setForeground(new Color(52, 152, 219));
-        contentPanel.add(lblInputPendapatan, gbc);
+        JLabel lblDetailMetode = new JLabel("DETAIL METODE PEMBAYARAN");
+        lblDetailMetode.setFont(new Font("Arial", Font.BOLD, 14));
+        lblDetailMetode.setForeground(new Color(52, 152, 219));
+        contentPanel.add(lblDetailMetode, gbc);
+        
+        // Tunai
+        gbc.gridy++;
+        gbc.gridwidth = 1;
+        JLabel lblTunaiTitle = new JLabel("💵 Tunai:");
+        lblTunaiTitle.setFont(new Font("Arial", Font.BOLD, 12));
+        contentPanel.add(lblTunaiTitle, gbc);
+        
+        lblTunai = new JLabel(String.format("Rp %,.0f", totalTunai));
+        lblTunai.setFont(new Font("Arial", Font.BOLD, 12));
+        lblTunai.setForeground(new Color(39, 174, 96));
+        gbc.gridx = 1;
+        contentPanel.add(lblTunai, gbc);
+        
+        // Debit
+        gbc.gridx = 0;
+        gbc.gridy++;
+        JLabel lblDebitTitle = new JLabel("💳 Debit:");
+        lblDebitTitle.setFont(new Font("Arial", Font.PLAIN, 11));
+        contentPanel.add(lblDebitTitle, gbc);
+        
+        lblDebit = new JLabel(String.format("Rp %,.0f", totalDebit));
+        lblDebit.setFont(new Font("Arial", Font.PLAIN, 11));
+        lblDebit.setForeground(Color.GRAY);
+        gbc.gridx = 1;
+        contentPanel.add(lblDebit, gbc);
+        
+        // Kredit
+        gbc.gridx = 0;
+        gbc.gridy++;
+        JLabel lblKreditTitle = new JLabel("💳 Kredit:");
+        lblKreditTitle.setFont(new Font("Arial", Font.PLAIN, 11));
+        contentPanel.add(lblKreditTitle, gbc);
+        
+        lblKredit = new JLabel(String.format("Rp %,.0f", totalKredit));
+        lblKredit.setFont(new Font("Arial", Font.PLAIN, 11));
+        lblKredit.setForeground(Color.GRAY);
+        gbc.gridx = 1;
+        contentPanel.add(lblKredit, gbc);
+        
+        // QRIS
+        gbc.gridx = 0;
+        gbc.gridy++;
+        JLabel lblQrisTitle = new JLabel("📱 QRIS:");
+        lblQrisTitle.setFont(new Font("Arial", Font.PLAIN, 11));
+        contentPanel.add(lblQrisTitle, gbc);
+        
+        lblQris = new JLabel(String.format("Rp %,.0f", totalQris));
+        lblQris.setFont(new Font("Arial", Font.PLAIN, 11));
+        lblQris.setForeground(Color.GRAY);
+        gbc.gridx = 1;
+        contentPanel.add(lblQris, gbc);
+        
+        // Transfer
+        gbc.gridx = 0;
+        gbc.gridy++;
+        JLabel lblTransferTitle = new JLabel("🏦 Transfer:");
+        lblTransferTitle.setFont(new Font("Arial", Font.PLAIN, 11));
+        contentPanel.add(lblTransferTitle, gbc);
+        
+        lblTransfer = new JLabel(String.format("Rp %,.0f", totalTransfer));
+        lblTransfer.setFont(new Font("Arial", Font.PLAIN, 11));
+        lblTransfer.setForeground(Color.GRAY);
+        gbc.gridx = 1;
+        contentPanel.add(lblTransfer, gbc);
+        
+        // Info Non-Tunai
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.gridwidth = 2;
+        JLabel lblInfoNonTunai = new JLabel("<html><i>* Pembayaran non-tunai sudah masuk ke rekening</i></html>");
+        lblInfoNonTunai.setFont(new Font("Arial", Font.PLAIN, 10));
+        lblInfoNonTunai.setForeground(Color.GRAY);
+        contentPanel.add(lblInfoNonTunai, gbc);
+        
+        // Separator
+        gbc.gridy++;
+        contentPanel.add(new JSeparator(), gbc);
+        
+        // Input Uang Tunai
+        gbc.gridy++;
+        gbc.gridwidth = 2;
+        JLabel lblInputTunai = new JLabel("INPUT UANG TUNAI DI KASIR");
+        lblInputTunai.setFont(new Font("Arial", Font.BOLD, 14));
+        lblInputTunai.setForeground(new Color(52, 152, 219));
+        contentPanel.add(lblInputTunai, gbc);
         
         gbc.gridy++;
         gbc.gridwidth = 1;
-        JLabel lblPendapatan = new JLabel("Uang di Kasir:");
-        lblPendapatan.setFont(new Font("Arial", Font.BOLD, 12));
-        contentPanel.add(lblPendapatan, gbc);
+        JLabel lblUangTunai = new JLabel("Uang Tunai:");
+        lblUangTunai.setFont(new Font("Arial", Font.BOLD, 12));
+        contentPanel.add(lblUangTunai, gbc);
         
-        txtUangPendapatan = new JTextField(20);
-        txtUangPendapatan.setFont(new Font("Arial", Font.PLAIN, 14));
-        txtUangPendapatan.addKeyListener(new java.awt.event.KeyAdapter() {
+        txtUangTunai = new JTextField(20);
+        txtUangTunai.setFont(new Font("Arial", Font.PLAIN, 14));
+        txtUangTunai.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyReleased(java.awt.event.KeyEvent evt) {
                 hitungSelisih();
             }
         });
         gbc.gridx = 1;
-        contentPanel.add(txtUangPendapatan, gbc);
+        contentPanel.add(txtUangTunai, gbc);
         
         // Selisih
         gbc.gridx = 0;
@@ -222,7 +320,7 @@ public class FormClosingSession extends JDialog {
         gbc.gridx = 0;
         gbc.gridy++;
         gbc.gridwidth = 2;
-        JLabel lblInfoSelisih = new JLabel("<html><i>* Selisih = (Modal Awal + Total Penjualan) - Uang di Kasir</i></html>");
+        JLabel lblInfoSelisih = new JLabel("<html><i>* Selisih = (Modal Awal + Tunai) - Uang Tunai di Kasir</i></html>");
         lblInfoSelisih.setFont(new Font("Arial", Font.PLAIN, 10));
         lblInfoSelisih.setForeground(Color.GRAY);
         contentPanel.add(lblInfoSelisih, gbc);
@@ -250,6 +348,8 @@ public class FormClosingSession extends JDialog {
         btnTutup.setForeground(Color.WHITE);
         btnTutup.setFont(new Font("Arial", Font.BOLD, 14));
         btnTutup.setPreferredSize(new Dimension(150, 40));
+        btnTutup.setFocusPainted(false);
+        btnTutup.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnTutup.addActionListener(e -> tutupSession());
         
         btnBatal = new JButton("BATAL");
@@ -257,6 +357,8 @@ public class FormClosingSession extends JDialog {
         btnBatal.setForeground(Color.WHITE);
         btnBatal.setFont(new Font("Arial", Font.BOLD, 14));
         btnBatal.setPreferredSize(new Dimension(150, 40));
+        btnBatal.setFocusPainted(false);
+        btnBatal.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnBatal.addActionListener(e -> dispose());
         
         buttonPanel.add(btnTutup);
@@ -280,16 +382,16 @@ public class FormClosingSession extends JDialog {
     
     private void hitungSelisih() {
         try {
-            String pendapatanStr = txtUangPendapatan.getText().trim();
-            if (pendapatanStr.isEmpty()) {
+            String tunaiStr = txtUangTunai.getText().trim();
+            if (tunaiStr.isEmpty()) {
                 lblSelisih.setText("Rp 0");
                 lblSelisih.setForeground(Color.BLACK);
                 return;
             }
             
-            double uangPendapatan = Double.parseDouble(pendapatanStr);
-            double seharusnya = modalAwal + totalTransaksi;
-            double selisih = seharusnya - uangPendapatan;
+            double uangTunaiDiKasir = Double.parseDouble(tunaiStr);
+            double seharusnya = modalAwal + totalTunai;
+            double selisih = seharusnya - uangTunaiDiKasir;
             
             lblSelisih.setText(String.format("Rp %,.0f", Math.abs(selisih)));
             
@@ -311,46 +413,46 @@ public class FormClosingSession extends JDialog {
     }
     
     private void tutupSession() {
-        String pendapatanStr = txtUangPendapatan.getText().trim();
+        String tunaiStr = txtUangTunai.getText().trim();
         
-        if (pendapatanStr.isEmpty()) {
+        if (tunaiStr.isEmpty()) {
             JOptionPane.showMessageDialog(this, 
-                "Masukkan uang pendapatan!", 
+                "Masukkan uang tunai di kasir!", 
                 "Validasi", 
                 JOptionPane.WARNING_MESSAGE);
-            txtUangPendapatan.requestFocus();
+            txtUangTunai.requestFocus();
             return;
         }
         
         try {
-            double uangPendapatan = Double.parseDouble(pendapatanStr);
+            double uangTunaiDiKasir = Double.parseDouble(tunaiStr);
             
-            if (uangPendapatan < 0) {
+            if (uangTunaiDiKasir < 0) {
                 JOptionPane.showMessageDialog(this, 
-                    "Uang pendapatan tidak boleh negatif!", 
+                    "Uang tunai tidak boleh negatif!", 
                     "Validasi", 
                     JOptionPane.WARNING_MESSAGE);
                 return;
             }
             
-            double seharusnya = modalAwal + totalTransaksi;
-            double selisih = seharusnya - uangPendapatan;
+            double seharusnya = modalAwal + totalTunai;
+            double selisih = seharusnya - uangTunaiDiKasir;
             
             // Konfirmasi jika ada selisih
             if (Math.abs(selisih) > 0) {
                 String message = String.format(
-                    "Terdapat selisih sebesar Rp %,.0f (%s)\n\n" +
+                    "Terdapat selisih uang tunai sebesar Rp %,.0f (%s)\n\n" +
                     "Modal Awal: Rp %,.0f\n" +
-                    "Total Penjualan: Rp %,.0f\n" +
+                    "Penjualan Tunai: Rp %,.0f\n" +
                     "Seharusnya: Rp %,.0f\n" +
-                    "Uang di Kasir: Rp %,.0f\n\n" +
+                    "Uang Tunai di Kasir: Rp %,.0f\n\n" +
                     "Tetap lanjutkan tutup kasir?",
                     Math.abs(selisih),
                     selisih > 0 ? "KURANG" : "LEBIH",
                     modalAwal,
-                    totalTransaksi,
+                    totalTunai,
                     seharusnya,
-                    uangPendapatan
+                    uangTunaiDiKasir
                 );
                 
                 int confirm = JOptionPane.showConfirmDialog(this, 
@@ -376,7 +478,7 @@ public class FormClosingSession extends JDialog {
                              "status = 'CLOSED' " +
                              "WHERE session_id = ?";
             PreparedStatement psUpdate = conn.prepareStatement(sqlUpdate);
-            psUpdate.setDouble(1, uangPendapatan);
+            psUpdate.setDouble(1, uangTunaiDiKasir);
             psUpdate.setDouble(2, totalTransaksi);
             psUpdate.setDouble(3, selisih);
             psUpdate.setString(4, txtCatatan.getText().isEmpty() ? "" : "\n--- Catatan Penutupan ---\n");
@@ -392,15 +494,25 @@ public class FormClosingSession extends JDialog {
             String summary = String.format(
                 "Session kasir berhasil ditutup!\n\n" +
                 "=== RINGKASAN ===\n" +
-                "Modal Awal: Rp %,.0f\n" +
+                "Modal Awal: Rp %,.0f\n\n" +
                 "Total Penjualan: Rp %,.0f\n" +
-                "Seharusnya: Rp %,.0f\n" +
-                "Uang di Kasir: Rp %,.0f\n" +
+                "  - Tunai: Rp %,.0f\n" +
+                "  - Debit: Rp %,.0f\n" +
+                "  - Kredit: Rp %,.0f\n" +
+                "  - QRIS: Rp %,.0f\n" +
+                "  - Transfer: Rp %,.0f\n\n" +
+                "Uang Tunai Seharusnya: Rp %,.0f\n" +
+                "Uang Tunai di Kasir: Rp %,.0f\n" +
                 "Selisih: Rp %,.0f %s",
                 modalAwal,
                 totalTransaksi,
+                totalTunai,
+                totalDebit,
+                totalKredit,
+                totalQris,
+                totalTransfer,
                 seharusnya,
-                uangPendapatan,
+                uangTunaiDiKasir,
                 Math.abs(selisih),
                 selisih > 0 ? "(Kurang)" : selisih < 0 ? "(Lebih)" : "(Pas)"
             );
